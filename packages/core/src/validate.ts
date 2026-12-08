@@ -53,6 +53,57 @@ export function validateReport(input: unknown): { ok: true; report: WrappedRepor
     return { ok: false, error: "The top prompt is malformed." };
   return {
     ok: true,
-    report: { ...r, cutListAll: r.cutListAll ?? r.cutList, notes: r.notes ?? [], unknownModels: r.unknownModels ?? [] } as WrappedReport,
+    report: {
+      ...r,
+      ...optionalFields(r),
+      agents: r.agents.map(optionalAgentFields),
+      cutListAll: r.cutListAll ?? r.cutList,
+      notes: r.notes ?? [],
+      unknownModels: r.unknownModels ?? [],
+    } as WrappedReport,
   };
+}
+
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isStr = (v: unknown): v is string => typeof v === "string";
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const dateOrNull = (v: unknown) => v === null || isStr(v);
+const rangeOk = (v: unknown) => isObj(v) && dateOrNull(v.from) && dateOrNull(v.to);
+
+/**
+ * Fields added after v1 shipped are optional: older reports have none of them. A present but malformed one
+ * is dropped (the page skips that scene) instead of rejecting the whole report.
+ */
+function optionalFields(r: Partial<WrappedReport>): Partial<WrappedReport> {
+  const fs = r.firstSession as unknown;
+  const mo = r.months as unknown;
+  const rp = r.repos as unknown;
+  const au = r.automated as unknown;
+  const pl = r.plan as unknown;
+  const keepIf = <T>(v: unknown, ok: boolean): T | undefined =>
+    v === undefined ? undefined : v === null ? (null as T) : ok ? (v as T) : undefined;
+  return {
+    unpricedTurns: isNum(r.unpricedTurns) ? r.unpricedTurns : undefined,
+    humansOnly: r.humansOnly === true ? true : undefined,
+    firstSession: keepIf(fs, isObj(fs) && isStr(fs.date) && isStr(fs.time) && isStr(fs.agent) && (fs.prompt === null || isStr(fs.prompt))),
+    months: keepIf(
+      mo,
+      isObj(mo) &&
+        Array.isArray(mo.turns) &&
+        mo.turns.length === 12 &&
+        mo.turns.every(isNum) &&
+        (mo.biggest === null || (isObj(mo.biggest) && isNum(mo.biggest.month) && isNum(mo.biggest.hours) && isStr(mo.biggest.date))),
+    ),
+    repos: keepIf(rp, isObj(rp) && isNum(rp.count) && isNum(rp.topShare)),
+    automated: keepIf(au, isObj(au) && [au.turns, au.sessions, au.tokens, au.cost].every(isNum)),
+    plan: keepIf(pl, isObj(pl) && isStr(pl.id) && isStr(pl.label) && [pl.monthly, pl.months, pl.paid, pl.ratio].every(isNum)),
+  };
+}
+
+function optionalAgentFields(a: WrappedReport["agents"][number]): WrappedReport["agents"][number] {
+  const x = { ...a };
+  if (x.range !== undefined && !rangeOk(x.range)) delete x.range;
+  if (x.automatedTurns !== undefined && !isNum(x.automatedTurns)) delete x.automatedTurns;
+  if (x.unpricedTurns !== undefined && !isNum(x.unpricedTurns)) delete x.unpricedTurns;
+  return x;
 }

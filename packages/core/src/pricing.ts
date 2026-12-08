@@ -40,12 +40,29 @@ export function normalizeModel(model: string): string {
     .trim();
 }
 
+const FREE: Price = { input: 0, output: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 };
+
+/**
+ * Looks a model up in the snapshot. Besides the exact name it tries the name without a date or
+ * -latest/-preview suffix, without a reasoning-effort or -thinking suffix, and the last path segment, so router ids like "cc/claude-..." or
+ * "google/gemini-..." find their row. Models named "-free" / ":free" (OpenCode Zen, OpenRouter) cost $0.
+ */
 export function priceFor(model: string): Price | null {
   if (cache.has(model)) return cache.get(model)!;
   const m = normalizeModel(model);
-  const candidates = [m, m.replace(/-\d{8}$/, ""), m.replace(/-\d{4}-\d{2}-\d{2}$/, ""), m.replace(/-(latest|preview)$/, "")];
-  let found: Price | null = null;
-  for (const c of candidates)
+  const last = m.includes("/") ? m.slice(m.lastIndexOf("/") + 1) : m;
+  const candidates: string[] = [];
+  for (const base of last === m ? [m] : [m, last])
+    candidates.push(
+      base,
+      base.replace(/-\d{8}$/, ""),
+      base.replace(/-\d{4}-\d{2}-\d{2}$/, ""),
+      base.replace(/-(latest|preview)$/, ""),
+      // Router aliases that pick a reasoning effort or thinking mode ("gpt-5.5-medium", "...-thinking") bill as the base model.
+      base.replace(/-(minimal|low|medium|high|xhigh|thinking)$/, ""),
+    );
+  let found: Price | null = /[-:]free$/.test(m) ? FREE : null;
+  for (const c of found ? [] : candidates)
     if (table[c]) {
       found = toPrice(table[c], c);
       break;
@@ -53,6 +70,9 @@ export function priceFor(model: string): Price | null {
   cache.set(model, found);
   return found;
 }
+
+/** True when the snapshot (or a "-free" name) gives this model a price; otherwise callers fall back to recorded cost. */
+export const hasPrice = (model: string): boolean => priceFor(model) !== null;
 
 export function turnCost(t: Pick<Turn, "model" | "input" | "output" | "cacheRead" | "cacheWrite5m" | "cacheWrite1h">): number {
   const p = priceFor(t.model);

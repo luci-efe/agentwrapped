@@ -62,20 +62,128 @@ function readLogBuffer(path: string): Buffer {
 }
 
 const CHUNK = 1 << 20;
+const IN_CHUNK = 256 << 10;
 
-/** Plain files are read 1 MB at a time; compressed ones are decompressed whole. The yielded buffer is reused. */
-function* logChunks(path: string): Generator<Buffer> {
-  if (path.endsWith(".zst") || path.endsWith(".gz")) {
-    yield readLogBuffer(path);
-    return;
+interface Inflater {
+  stream: any;
+  handle: any;
+  state: Uint32Array;
+  cont: number;
+  finish: number;
+  failed: Error | null;
+}
+
+/** Wraps a zlib stream's native handle for synchronous use, or returns null if the runtime lacks the internals. */
+function makeInflater(zst: boolean): Inflater | null {
+  const z = zlib as any;
+  if (zst && typeof z.createZstdDecompress !== "function") return null;
+  const stream = zst ? z.createZstdDecompress() : zlib.createGunzip();
+  const handle = stream._handle;
+  const state = stream._writeState;
+  const cont = stream._defaultFlushFlag;
+  const finish = stream._finishFlushFlag;
+  if (
+    typeof handle?.writeSync !== "function" ||
+    !(state instanceof Uint32Array) ||
+    typeof cont !== "number" ||
+    typeof finish !== "number"
+  ) {
+    stream.close?.();
+    return null;
   }
+  const inf: Inflater = { stream, handle, state, cont, finish, failed: null };
+  handle.onerror = (message: unknown, _errno: unknown, code: unknown) => {
+    inf.failed = Object.assign(new Error(String(message)), { code });
+  };
+  stream.on("error", () => {});
+  return inf;
+}
+
+// One zstd decompressor and one pair of buffers are reused across files. Node frees a closed
+// decompressor's window only at GC, so a fresh one per file grew RSS by ~2 MB per file.
+let zstdCache: Inflater | null = null;
+let shared: { input: Buffer; out: Buffer } | null = null;
+let busy = false;
+
+/**
+ * Synchronous streaming decompression. Node and Bun only offer one-shot sync zlib calls
+ * (zstdDecompressSync/gunzipSync) or async streams, so this drives the stream's native handle
+ * the way Node's own processChunkSync does (handle.writeSync + _writeState) without closing it
+ * after one call. Returns null when the runtime lacks those internals (callers fall back to
+ * whole-file decompression). Errors arrive through handle.onerror and are thrown; a failed
+ * handle is closed and never written again.
+ */
+function inflateChunks(path: string, fd: number): Generator<Buffer> | null {
+  const zst = path.endsWith(".zst");
+  const reuse = zst && !busy;
+  let inf: Inflater | null;
+  if (reuse && zstdCache) {
+    inf = zstdCache;
+    inf.stream.reset();
+  } else inf = makeInflater(zst);
+  if (!inf) return null;
+  if (reuse) zstdCache = inf;
+  const own = !busy;
+  busy = true;
+  const bufs = own
+    ? (shared ??= { input: Buffer.allocUnsafe(IN_CHUNK), out: Buffer.allocUnsafe(CHUNK) })
+    : { input: Buffer.allocUnsafe(IN_CHUNK), out: Buffer.allocUnsafe(CHUNK) };
+  const z = inf;
+  return (function* () {
+    const { input, out } = bufs;
+    try {
+      for (;;) {
+        const got = readSync(fd, input, 0, IN_CHUNK, null);
+        const flush = got === 0 ? z.finish : z.cont;
+        let inOff = 0;
+        let availIn = got;
+        for (;;) {
+          z.handle.writeSync(flush, input, inOff, availIn, out, 0, CHUNK);
+          if (z.failed) throw z.failed;
+          const availOut = z.state[0]!;
+          const left = z.state[1]!;
+          if (availOut < CHUNK) yield out.subarray(0, CHUNK - availOut);
+          inOff += availIn - left;
+          availIn = left;
+          if (availOut !== 0) break; // output buffer not filled: this input is used up
+        }
+        if (got === 0) return;
+      }
+    } finally {
+      if (own) busy = false;
+      if (z.failed || !reuse) {
+        if (zstdCache === z) zstdCache = null;
+        z.stream.close?.();
+      }
+    }
+  })();
+}
+
+/** Reads 1 MB at a time; .zst and .gz are decompressed as they stream. The yielded buffer is reused. */
+function* logChunks(path: string): Generator<Buffer> {
+  const packed = path.endsWith(".zst") || path.endsWith(".gz");
+  if (path.endsWith(".zst") && !canReadZstd()) throw new Error("zstd needs Node 22.15+ or Bun");
   const fd = openSync(path, "r");
   try {
-    const buf = Buffer.allocUnsafe(CHUNK);
-    for (;;) {
-      const got = readSync(fd, buf, 0, CHUNK, null);
-      if (got === 0) return;
-      yield buf.subarray(0, got);
+    if (packed) {
+      const it = inflateChunks(path, fd);
+      if (it) yield* it;
+      else yield readLogBuffer(path);
+      return;
+    }
+    const own = !busy;
+    busy = true;
+    try {
+      const buf = own
+        ? (shared ??= { input: Buffer.allocUnsafe(IN_CHUNK), out: Buffer.allocUnsafe(CHUNK) }).out
+        : Buffer.allocUnsafe(CHUNK);
+      for (;;) {
+        const got = readSync(fd, buf, 0, CHUNK, null);
+        if (got === 0) return;
+        yield buf.subarray(0, got);
+      }
+    } finally {
+      if (own) busy = false;
     }
   } finally {
     closeSync(fd);

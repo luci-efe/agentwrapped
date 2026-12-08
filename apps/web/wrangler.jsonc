@@ -5,5 +5,9 @@
   "compatibility_date": "2026-12-08",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // Workers Custom Domain (developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+  // The zone agenticengineering.agency must be on Fernando's account and the hostname must not already
+  // have a CNAME record; on deploy Cloudflare creates the DNS record and the certificate.
+  "routes": [{ "pattern": "wrapped.agenticengineering.agency", "custom_domain": true }]
 }

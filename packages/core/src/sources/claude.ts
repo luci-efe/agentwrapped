@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { cleanPrompt } from "../prompts";
-import type { Dataset, Turn } from "../types";
+import type { Dataset, SessionMeta, Turn } from "../types";
 import { eachLogLine, mtime, parseTs, walk } from "./fsutil";
 
 export interface ScanOptions {
@@ -48,6 +48,26 @@ function usageOf(u: any) {
   return { input, output, cacheRead, cacheWrite5m: w5, cacheWrite1h: w1 };
 }
 
+/**
+ * Claude Code writes `entrypoint` (CLAUDE_CODE_ENTRYPOINT) on every line. Checked in the 2.x binary: "cli" is an
+ * interactive terminal; "sdk-cli" is -p/--print, --init-only, --sdk-url or a non-TTY stdout; "sdk-ts"/"sdk-py" are the
+ * Agent SDKs; "mcp" is `claude mcp serve`; "claude-code-github-action" is the GitHub Action. Desktop, IDE and remote
+ * (web/mobile) entrypoints are people typing. Anything else stays unknown.
+ */
+export function claudeAutomated(entrypoint: unknown): boolean | undefined {
+  if (typeof entrypoint !== "string" || !entrypoint) return undefined;
+  if (entrypoint.startsWith("sdk-") || entrypoint === "mcp" || entrypoint === "claude-code-github-action") return true;
+  if (
+    entrypoint === "cli" ||
+    entrypoint.startsWith("claude-desktop") ||
+    entrypoint === "claude-vscode" ||
+    entrypoint === "claude-in-teams" ||
+    entrypoint.startsWith("remote")
+  )
+    return false;
+  return undefined;
+}
+
 export function scanClaude(ds: Dataset, opts: ScanOptions): void {
   const dirs = claudeDirs(opts);
   if (!dirs.length) {
@@ -60,7 +80,7 @@ export function scanClaude(ds: Dataset, opts: ScanOptions): void {
   const turns = new Map<string, Turn>();
   const seenTools = new Set<string>();
   const seenPrompts = new Set<string>();
-  const sessions = new Map<string, { subagent: boolean; times: number[] }>();
+  const sessions = new Map<string, { subagent: boolean; times: number[]; entrypoint?: string; cwd?: string }>();
   const pollTarget = new Map<string, string>();
   const doneTargets = new Set<string>();
 
@@ -76,6 +96,8 @@ export function scanClaude(ds: Dataset, opts: ScanOptions): void {
           const s = sessions.get(key) ?? { subagent: subagentFile, times: [] };
           if (!o.isSidechain) s.subagent = false;
           s.times.push(ts);
+          if (s.entrypoint === undefined && typeof o.entrypoint === "string") s.entrypoint = o.entrypoint;
+          if (s.cwd === undefined && typeof o.cwd === "string" && o.cwd) s.cwd = o.cwd;
           sessions.set(key, s);
         }
         const msg = o.message;
@@ -170,6 +192,12 @@ export function scanClaude(ds: Dataset, opts: ScanOptions): void {
     }
   }
   ds.turns.push(...turns.values());
-  for (const [id, s] of sessions) ds.sessions.push({ agent: "claude", id: id.slice(7), subagent: s.subagent, times: s.times });
+  for (const [id, s] of sessions) {
+    const meta: SessionMeta = { agent: "claude", id: id.slice(7), subagent: s.subagent, times: s.times };
+    const automated = claudeAutomated(s.entrypoint);
+    if (automated !== undefined) meta.automated = automated;
+    if (s.cwd) meta.cwd = s.cwd;
+    ds.sessions.push(meta);
+  }
   ds.sources.push({ agent: "claude", found: true, files: files.length });
 }

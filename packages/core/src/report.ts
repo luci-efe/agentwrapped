@@ -65,7 +65,10 @@ export interface WrappedReport {
   unpricedTurns?: number;
   /** First human turn in scope. prompt is null when redacted or not logged. */
   firstSession?: { date: string; time: string; agent: Agent; prompt: string | null } | null;
-  /** Human turns per calendar month, January first (only for a single year). */
+  /**
+   * Human turns per calendar month, January first (only for a single year).
+   * biggest.month is an index into turns (0 = January); hours and date are the longest session that started that month.
+   */
   months?: { turns: number[]; biggest: { month: number; hours: number; date: string } | null } | null;
   /** Distinct working directories (projects). Names are never included. */
   repos?: { count: number; topShare: number } | null;
@@ -73,7 +76,10 @@ export interface WrappedReport {
   automated?: { turns: number; sessions: number; tokens: number; cost: number } | null;
   /** True when automated sessions were removed from every number (--humans-only). */
   humansOnly?: boolean;
-  /** Flat subscription price next to the API-price estimate. */
+  /**
+   * Flat subscription price next to the API-price estimate. monthly is the sum of the plans, months the distinct
+   * calendar months with activity in scope, paid = monthly x months, ratio = totals.cost / paid.
+   */
   plan?: { id: string; label: string; monthly: number; months: number; paid: number; ratio: number } | null;
   pricing: { name: string; url: string; date: string };
 }

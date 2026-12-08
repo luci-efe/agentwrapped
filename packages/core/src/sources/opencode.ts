@@ -3,27 +3,7 @@ import { join } from "node:path";
 import { cleanPrompt } from "../prompts";
 import type { Dataset, SessionMeta, Turn } from "../types";
 import type { ScanOptions } from "./claude";
-
-type Row = Record<string, unknown>;
-type Query = (sql: string, ...params: unknown[]) => Row[];
-
-/** Opens a sqlite file read-only with whatever the runtime offers (bun:sqlite or node:sqlite). */
-async function openReadOnly(path: string): Promise<{ all: Query; close: () => void } | null> {
-  const bunMod = "bun:sqlite";
-  const nodeMod = "node:sqlite";
-  try {
-    if (typeof (globalThis as any).Bun !== "undefined") {
-      const { Database } = await import(bunMod);
-      const db = new Database(path, { readonly: true });
-      return { all: (sql, ...p) => db.query(sql).all(...p) as Row[], close: () => db.close() };
-    }
-    const { DatabaseSync } = await import(nodeMod);
-    const db = new DatabaseSync(path, { readOnly: true });
-    return { all: (sql, ...p) => db.prepare(sql).all(...p) as Row[], close: () => db.close() };
-  } catch {
-    return null;
-  }
-}
+import { openReadOnly, type Row } from "./sqlite";
 
 export function opencodeDb({ home, env = {} }: ScanOptions): string {
   return join(env.XDG_DATA_HOME || join(home, ".local", "share"), "opencode", "opencode.db");
@@ -33,7 +13,7 @@ const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
 /**
  * OpenCode (1.x) keeps everything in opencode.db: `session` (id, parent_id), `message` (data JSON with
- * role, modelID, tokens{input,output,reasoning,cache{read,write}}, cost) and `part` (data JSON: text, tool, ...).
+ * role, modelID, tokens{input,output,reasoning,cache{read,write}}, cost in USD) and `part` (data JSON: text, tool, ...).
  * Token fields don't overlap: tokens.total = input + output + reasoning + cache.read + cache.write.
  */
 export async function scanOpenCode(ds: Dataset, opts: ScanOptions): Promise<void> {
@@ -52,7 +32,13 @@ export async function scanOpenCode(ds: Dataset, opts: ScanOptions): Promise<void
     }
   };
   const parents = new Map<string, boolean>();
-  for (const r of safe("SELECT id, parent_id FROM session")) parents.set(String(r.id), r.parent_id != null && r.parent_id !== "");
+  const dirs = new Map<string, string>();
+  let rows = safe("SELECT id, parent_id, directory FROM session");
+  if (!rows.length) rows = safe("SELECT id, parent_id FROM session"); // older schema without directory
+  for (const r of rows) {
+    parents.set(String(r.id), r.parent_id != null && r.parent_id !== "");
+    if (typeof r.directory === "string" && r.directory) dirs.set(String(r.id), r.directory);
+  }
 
   // json_valid guards every row: malformed JSON is skipped instead of failing the whole query.
   const messages = safe(
@@ -60,7 +46,8 @@ export async function scanOpenCode(ds: Dataset, opts: ScanOptions): Promise<void
        json_extract(data,'$.role') AS role, json_extract(data,'$.modelID') AS model,
        json_extract(data,'$.tokens.input') AS i, json_extract(data,'$.tokens.output') AS o,
        json_extract(data,'$.tokens.reasoning') AS r, json_extract(data,'$.tokens.cache.read') AS cr,
-       json_extract(data,'$.tokens.cache.write') AS cw, json_extract(data,'$.time.created') AS tc
+       json_extract(data,'$.tokens.cache.write') AS cw, json_extract(data,'$.time.created') AS tc,
+       json_extract(data,'$.cost') AS cost
      FROM message WHERE json_valid(data) AND time_created >= ? ORDER BY time_created`,
     since,
   );
@@ -74,7 +61,13 @@ export async function scanOpenCode(ds: Dataset, opts: ScanOptions): Promise<void
     if (!ts) continue;
     const subagent = parents.get(sessionId) ?? false;
     let meta = sessions.get(sessionId);
-    if (!meta) sessions.set(sessionId, (meta = { agent: "opencode", id: sessionId, subagent, times: [] }));
+    if (!meta) {
+      // OpenCode stores no interactive/headless marker (session and message JSON checked), so automated stays unset.
+      meta = { agent: "opencode", id: sessionId, subagent, times: [] };
+      const cwd = dirs.get(sessionId);
+      if (cwd) meta.cwd = cwd;
+      sessions.set(sessionId, meta);
+    }
     meta.times.push(ts);
     if (m.role === "user") userMsg.set(String(m.id), { s: sessionId, ts });
     if (m.role !== "assistant") continue;
@@ -93,6 +86,9 @@ export async function scanOpenCode(ds: Dataset, opts: ScanOptions): Promise<void
       sidechain: subagent,
       toolCalls: 0,
     };
+    // OpenCode's own cost for the message in USD, priced from its models.dev table. 0 also means "no rate known"
+    // (unlisted models, subscription logins), so only a positive cost is recorded.
+    if (typeof m.cost === "number" && Number.isFinite(m.cost) && m.cost > 0) t.recordedCost = m.cost;
     if (t.input + t.output + t.cacheRead + t.cacheWrite5m === 0) continue; // failed request, nothing billed
     ds.turns.push(t);
     turnByMsg.set(String(m.id), t);

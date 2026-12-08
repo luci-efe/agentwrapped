@@ -23,6 +23,23 @@ const DEMO_PROMPTS = [
   "make it faster",
   "explain this diff",
 ];
+/** Made-up project folders. Only their count and the top one's share reach the report. */
+const DEMO_REPOS = [
+  "/demo/storefront",
+  "/demo/api",
+  "/demo/mobile",
+  "/demo/infra",
+  "/demo/docs",
+  "/demo/billing",
+  "/demo/design-system",
+  "/demo/data-pipeline",
+  "/demo/cli",
+  "/demo/admin",
+  "/demo/notebooks",
+  "/demo/blog",
+  "/demo/scratch",
+  "/demo/dotfiles",
+];
 const DEMO_SKILLS = [
   "changelog-writer",
   "pdf-tools",
@@ -37,6 +54,8 @@ const DEMO_SKILLS = [
 /** A made-up year of agent use. Every number is synthetic. */
 export function demoDataset(year = 2026): Dataset {
   const r = rng(20261208);
+  // A second stream for fields added later, so the original demo numbers stay put.
+  const r2 = rng(20261209);
   const ds = emptyDataset();
   ds.sources = [
     { agent: "claude", found: true, files: 214 },
@@ -94,18 +113,59 @@ export function demoDataset(year = 2026): Dataset {
         if (r() < 0.02) ds.polls.push({ agent, sessionId: id, ts });
         if (i % 6 === 0) ds.prompts.push({ agent, sessionId: id, ts, text: DEMO_PROMPTS[Math.floor(r() ** 2 * DEMO_PROMPTS.length)] });
       }
-      ds.sessions.push({ agent, id, subagent: false, times });
+      // Skewed toward the first few repos: the top one ends up near 40% of turns.
+      const cwd = DEMO_REPOS[Math.min(DEMO_REPOS.length - 1, Math.floor(r2() ** 2.6 * DEMO_REPOS.length))];
+      ds.sessions.push({ agent, id, subagent: false, times, cwd });
       if (agent === "claude")
         ds.listings.push({ agent, sessionId: id, ts: times[0], chars: DEMO_SKILLS.length * 160, kind: "skills", names: DEMO_SKILLS });
     }
   }
   ds.tools.push({ agent: "claude", sessionId: "demo-1", ts: start, name: "Skill", skill: "pr-describer" });
+  if (ds.prompts[0]) ds.prompts[0].text = "why does the signup test only fail on CI";
+  addNightlyBot(ds, year, r2);
   ds.env.mcpServers = [
     { name: "browser", agent: "claude" },
     { name: "issues", agent: "claude" },
     { name: "docs-search", agent: "codex" },
   ];
   return ds;
+}
+
+/** A made-up nightly `codex exec` job from May on: automated, so it counts in totals but not in personal stats. */
+function addNightlyBot(ds: Dataset, year: number, r: () => number) {
+  const from = Date.UTC(year, 4, 4);
+  for (let day = 0; day < 200; day++) {
+    const dow = (new Date(from + day * 86_400_000).getUTCDay() + 6) % 7;
+    if (dow >= 5 || r() < 0.08) continue;
+    const id = `demo-bot-${day}`;
+    let ts = from + day * 86_400_000 + 3 * 3_600_000 + Math.floor(r() * 600_000);
+    const times: number[] = [];
+    let ctx = 12_000 + Math.floor(r() * 4_000);
+    const n = 6 + Math.floor(r() * 9);
+    ds.prompts.push({ agent: "codex", sessionId: id, ts, text: "triage new issues and label them" });
+    for (let i = 0; i < n; i++) {
+      if (i > 0) ts += 10_000 + Math.floor(r() * 40_000);
+      const grow = 600 + Math.floor(r() * 2_000);
+      const output = 60 + Math.floor(r() * 600);
+      ds.turns.push({
+        agent: "codex",
+        sessionId: id,
+        thread: "main",
+        ts,
+        model: "gpt-5-mini",
+        input: i === 0 ? ctx : grow,
+        output,
+        cacheRead: i === 0 ? 0 : ctx,
+        cacheWrite5m: 0,
+        cacheWrite1h: 0,
+        sidechain: false,
+        toolCalls: r() < 0.7 ? 1 : 0,
+      });
+      times.push(ts);
+      ctx += grow + output;
+    }
+    ds.sessions.push({ agent: "codex", id, subagent: false, times, automated: true, cwd: DEMO_REPOS[1] });
+  }
 }
 
 export function demoReport(year = 2026): WrappedReport {

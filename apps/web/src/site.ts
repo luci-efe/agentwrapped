@@ -1,14 +1,20 @@
 /** Product identity and navigation in one place. */
-import { RUN } from "@agentwrapped/core/browser"
+import { PACKAGE_NAME } from "@agentwrapped/core/browser"
 
 export const site = {
   name: "Agent Wrapped",
-  shortName: "Agent Wrapped",
-  description: "Your year with coding agents, from the logs on your machine. Nothing leaves it.",
+  title: "Agent Wrapped: your year with coding agents, in your terminal",
+  description:
+    "Your year with coding agents, wrapped in your terminal, plus a cut list of what to stop paying for. Runs locally. Sends nothing.",
+  url: "https://wrapped.agenticengineering.agency",
+  ogImage: "/og.png",
   repoUrl: "https://github.com/luci-efe/agentwrapped",
-  install: RUN,
+  /** The npm name lives in @agentwrapped/core (it is not final); every command on the page derives from it. */
+  npx: `npx ${PACKAGE_NAME}`,
+  bunx: `bunx ${PACKAGE_NAME}`,
   nav: [
-    { to: "/", label: "Overview" },
-    { to: "/card", label: "Make your card" },
+    { href: "#how", label: "How it works" },
+    { href: "#agents", label: "Agents" },
+    { href: "#privacy", label: "Privacy" },
   ],
 } as const

@@ -2,27 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Dataset } from "../types";
 import type { ScanOptions } from "./claude";
-
-type Row = Record<string, unknown>;
-type Query = (sql: string) => Row[];
-
-/** Opens a sqlite file read-only with whatever the runtime offers (bun:sqlite or node:sqlite). */
-async function openReadOnly(path: string): Promise<{ all: Query; close: () => void } | null> {
-  const bunMod = "bun:sqlite";
-  const nodeMod = "node:sqlite";
-  try {
-    if (typeof (globalThis as any).Bun !== "undefined") {
-      const { Database } = await import(bunMod);
-      const db = new Database(path, { readonly: true });
-      return { all: (sql) => db.query(sql).all() as Row[], close: () => db.close() };
-    }
-    const { DatabaseSync } = await import(nodeMod);
-    const db = new DatabaseSync(path, { readOnly: true });
-    return { all: (sql) => db.prepare(sql).all() as Row[], close: () => db.close() };
-  } catch {
-    return null;
-  }
-}
+import { openReadOnly } from "./sqlite";
 
 export function cursorPaths({ home }: ScanOptions) {
   return {

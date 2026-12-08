@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { cleanPrompt } from "../prompts";
-import type { Dataset, Turn } from "../types";
+import type { Dataset, SessionMeta, Turn } from "../types";
 import type { ScanOptions } from "./claude";
 import { canReadZstd, eachLogLine, mtime, parseTs, walk } from "./fsutil";
 
@@ -28,6 +28,18 @@ const NEEDLES = [
 export const CODEX_HEAD = 512;
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
+/**
+ * session_meta.payload.source is Codex's SessionSource enum (checked in the 0.167 binary: cli, vscode, exec, mcp,
+ * custom, internal, subagent, unknown). "exec" is `codex exec` (headless) and "mcp" is `codex mcp-server` driven by
+ * another program; "cli" is the TUI and "vscode" is the app-server used by the IDE extension and the desktop app.
+ * Subagent threads carry an object ({subagent: ...}) and are counted as subagents instead.
+ */
+export function codexAutomated(source: unknown): boolean | undefined {
+  if (source === "exec" || source === "mcp") return true;
+  if (source === "cli" || source === "vscode") return false;
+  return undefined;
+}
+
 export function scanCodex(ds: Dataset, opts: ScanOptions): void {
   const dirs = codexDirs(opts);
   if (!dirs.length) {
@@ -51,9 +63,13 @@ export function scanCodex(ds: Dataset, opts: ScanOptions): void {
       .replace(/\.jsonl.*$/, "");
     let model = "gpt-5";
     let subagent = false;
+    let automated: boolean | undefined;
+    let cwd: string | undefined;
     let lastTotal = -1;
     const times: number[] = [];
     const agentState = new Map<string, "running" | "done">();
+    // A file that fails midway (corrupt .zst) is dropped whole, as before streaming.
+    const mark = [ds.turns.length, ds.tools.length, ds.prompts.length, ds.polls.length] as const;
     try {
       eachLogLine(file, NEEDLES, CODEX_HEAD, (o) => {
         const ts = parseTs(o.timestamp);
@@ -61,6 +77,8 @@ export function scanCodex(ds: Dataset, opts: ScanOptions): void {
         const p = o.payload ?? {};
         if (o.type === "session_meta") {
           if (typeof p.id === "string") sessionId = p.id;
+          automated ??= codexAutomated(p.source);
+          if (!cwd && typeof p.cwd === "string" && p.cwd) cwd = p.cwd;
           if (p.agent_path || p.agent_role || p.agent_nickname || (p.source && typeof p.source === "object" && "subagent" in p.source))
             subagent = true;
           return;
@@ -133,10 +151,19 @@ export function scanCodex(ds: Dataset, opts: ScanOptions): void {
         }
       });
     } catch {
+      ds.turns.length = mark[0];
+      ds.tools.length = mark[1];
+      ds.prompts.length = mark[2];
+      ds.polls.length = mark[3];
       skipped++;
       continue;
     }
-    if (times.length) ds.sessions.push({ agent: "codex", id: sessionId, subagent, times });
+    if (times.length) {
+      const meta: SessionMeta = { agent: "codex", id: sessionId, subagent, times };
+      if (automated !== undefined && !subagent) meta.automated = automated;
+      if (cwd) meta.cwd = cwd;
+      ds.sessions.push(meta);
+    }
 
     function pushPrompt(raw: string, ts: number, key: string) {
       if (subagent || !ts || seenPrompt.has(key)) return;

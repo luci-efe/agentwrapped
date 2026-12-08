@@ -1,0 +1,63 @@
+<!doctype html>
+<!--
+  Source of public/og.png (1200x630). Static, synthetic copy, no data.
+  Re-render: open this file in headless Chromium at a 1200x630 viewport and screenshot it,
+  e.g. chrome --headless --hide-scrollbars --window-size=1200,630 --screenshot=public/og.png scripts/og/og.html
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "Bricolage";
+        src: url("../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+        font-weight: 200 800;
+      }
+      @font-face {
+        font-family: "GeistMono";
+        src: url("../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+      * { margin: 0; box-sizing: border-box; }
+      html, body { width: 1200px; height: 630px; }
+      body {
+        background: oklch(0.165 0.008 10);
+        color: oklch(0.95 0.006 10);
+        font-family: "Bricolage", sans-serif;
+        padding: 64px 72px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        overflow: hidden;
+      }
+      .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+      .mark { width: 34px; height: 34px; border-radius: 9px; background: oklch(0.7 0.2 10); display: grid; place-items: center; }
+      .mark i { display: block; width: 20px; height: 4px; border-radius: 2px; background: oklch(0.16 0.04 10); }
+      h1 { align-self: center; font-size: 104px; line-height: 0.98; font-weight: 800; letter-spacing: -0.035em; max-width: 13ch; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+      .slab {
+        background: oklch(0.7 0.2 10); color: oklch(0.16 0.04 10);
+        font-family: "GeistMono", monospace; font-weight: 600; font-size: 40px; letter-spacing: -0.02em;
+        padding: 20px 34px; border-radius: 30px; white-space: nowrap;
+      }
+      .slab span { opacity: 0.7; }
+      .cuts { display: grid; gap: 6px; font-size: 26px; font-weight: 600; text-align: right; }
+      .cuts del {
+        justify-self: end;
+        text-decoration: none;
+        background: linear-gradient(oklch(0.7 0.2 10), oklch(0.7 0.2 10)) no-repeat 0 58% / 100% 4px;
+      }
+      .cuts b { font-weight: 800; }
+    </style>
+  </head>
+  <body>
+    <div class="brand"><span class="mark"><i></i></span>Agent Wrapped</div>
+    <h1>Your year with coding agents, wrapped.</h1>
+    <div class="row">
+      <div class="slab"><span>$ </span>npx agent-wrapped</div>
+      <div class="cuts">
+        <del><b>$541</b> on sessions you should have closed</del>
+        <del><b>$238</b> on Opus doing Sonnet’s job</del>
+      </div>
+    </div>
+  </body>
+</html>

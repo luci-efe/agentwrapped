@@ -78,7 +78,8 @@ export function priciestModel(ds: Dataset, costOf: Map<Turn, number>): CutLine {
     title,
     measurable: true,
     estimate: true,
-    dollars: target ? saved : 0,
+    // No cheaper model to compare with means no dollar figure, not $0.
+    dollars: target ? saved : null,
     count: small.length,
     headline: target
       ? `${pct(share)} of your turns ran on ${top}. ${compact(small.length)} of them wrote under ${THRESHOLDS.smallTurnOutput} tokens and would have cost ${usd(saved)} less on ${target}.`
@@ -92,9 +93,11 @@ export function priciestModel(ds: Dataset, costOf: Map<Turn, number>): CutLine {
 export function staleSessions(ds: Dataset): CutLine {
   const id = "stale-sessions",
     title = "Sessions to close";
+  if (!ds.turns.length) return none(id, title, "No turns with token counts.");
   let sessions = 0,
     dollars = 0,
-    tokens = 0;
+    tokens = 0,
+    priced = false;
   for (const thread of groupThreads(ds.turns.filter((t) => !t.sidechain))) {
     const base = Math.min(...thread.slice(0, 3).map(contextTokens));
     const heavy = thread.filter((t) => contextTokens(t) > THRESHOLDS.heavyContext);
@@ -104,7 +107,10 @@ export function staleSessions(ds: Dataset): CutLine {
       const p = priceFor(t.model);
       const excess = Math.max(0, contextTokens(t) - base);
       tokens += excess;
-      if (p) dollars += excess * p.cacheRead;
+      if (p) {
+        priced = true;
+        dollars += excess * p.cacheRead;
+      }
     }
   }
   if (!sessions)
@@ -123,10 +129,10 @@ export function staleSessions(ds: Dataset): CutLine {
     title,
     measurable: true,
     estimate: true,
-    dollars,
+    dollars: priced ? dollars : null,
     count: sessions,
     tokens,
-    headline: `${sessions} ${sessions === 1 ? "session" : "sessions"} kept going past ${compact(THRESHOLDS.heavyContext)} tokens of history for ${THRESHOLDS.staleHeavyTurns}+ turns. Re-reading that history cost ${usd(dollars)} (${compact(tokens)} tokens).`,
+    headline: `${sessions} ${sessions === 1 ? "session" : "sessions"} kept going past ${compact(THRESHOLDS.heavyContext)} tokens of history for ${THRESHOLDS.staleHeavyTurns}+ turns. ${priced ? `Re-reading that history cost ${usd(dollars)} (${compact(tokens)} tokens).` : `That's ${compact(tokens)} tokens of history re-read.`}`,
     action: "Run /clear (or open a new session) when a task ships, and paste a two-line summary instead of the whole history.",
   };
 }
@@ -140,7 +146,8 @@ export function setupOverhead(ds: Dataset): CutLine {
   let tokens = 0,
     dollars = 0,
     threads = 0,
-    baseSum = 0;
+    baseSum = 0,
+    priced = false;
   for (const thread of groupThreads(ds.turns)) {
     const base = Math.min(...thread.slice(0, 3).map(contextTokens));
     if (!Number.isFinite(base) || base <= 0) continue;
@@ -150,7 +157,10 @@ export function setupOverhead(ds: Dataset): CutLine {
       const p = priceFor(t.model);
       const re = Math.min(base, contextTokens(t));
       tokens += re;
-      if (p) dollars += re * p.cacheRead;
+      if (p) {
+        priced = true;
+        dollars += re * p.cacheRead;
+      }
     }
   }
   const usedServers = new Set(
@@ -170,11 +180,11 @@ export function setupOverhead(ds: Dataset): CutLine {
     title,
     measurable: true,
     estimate: true,
-    dollars,
+    dollars: priced ? dollars : null,
     tokens,
     count: unused.length,
     headline:
-      `Every turn re-read about ${compact(avg)} tokens of fixed setup (system prompt, CLAUDE.md, tool schemas, MCP and skill metadata): ${compact(tokens)} tokens, ${usd(dollars)}.` +
+      `Every turn re-read about ${compact(avg)} tokens of fixed setup (system prompt, CLAUDE.md, tool schemas, MCP and skill metadata): ${compact(tokens)} tokens${priced ? `, ${usd(dollars)}` : ""}.` +
       (listed ? ` Tool listings alone were about ${compact(listed)} tokens a session.` : "") +
       (unused.length ? ` ${unused.length} configured MCP ${unused.length === 1 ? "server was" : "servers were"} never called.` : ""),
     action: unused.length
@@ -201,6 +211,7 @@ export function unusedSkills(ds: Dataset): CutLine {
   for (const v of bySession.values()) for (const n of v.names) installed.add(n);
   const disk = ds.env.skills.filter((s) => s.agent === "claude");
   for (const s of disk) installed.add(s.name);
+  if (!installed.size && !mainTurns.length) return none(id, title, "No Claude Code sessions or installed skills found.");
   if (!installed.size)
     return {
       id,
@@ -222,24 +233,33 @@ export function unusedSkills(ds: Dataset): CutLine {
     (s) => s.descriptionChars,
   );
   let tokens = 0,
-    dollars = 0;
+    dollars = 0,
+    priced = false;
   for (const t of mainTurns) {
     const l = bySession.get(t.sessionId);
     const chars = l ? (l.chars * l.names.filter(isUnused).length) / l.names.length : diskUnusedChars;
     const tok = chars / THRESHOLDS.charsPerToken;
     tokens += tok;
-    dollars += tok * (priceFor(t.model)?.cacheRead ?? 0);
+    const p = priceFor(t.model);
+    if (p) {
+      priced = true;
+      dollars += tok * p.cacheRead;
+    }
   }
+  // Without turns (or token-sized listings) there is no per-turn figure to state; say only what we counted.
   const perTurn = mainTurns.length ? tokens / mainTurns.length : 0;
+  const cost = priced && dollars > 0 ? `, ${usd(dollars)} in total` : "";
+  const tail =
+    unused.length && perTurn > 0 ? ` Their descriptions ride along in every turn: about ${compact(perTurn)} tokens a turn${cost}.` : "";
   return {
     id,
     title,
     measurable: true,
     estimate: true,
-    dollars,
+    dollars: unused.length && !priced ? null : dollars,
     count: unused.length,
     tokens,
-    headline: `${compact(unused.length)} of ${compact(installed.size)} skills loaded into your sessions were never used. Their descriptions ride along in every turn: about ${compact(perTurn)} tokens a turn, ${usd(dollars)} this year.`,
+    headline: `${compact(unused.length)} of ${compact(installed.size)} skills loaded into your sessions were never used.${tail}`,
     action: unused.length ? `Uninstall or disable: ${listNames(unused)}.` : "Every skill earned its place.",
   };
 }
@@ -259,15 +279,17 @@ export function finishedSubagents(ds: Dataset, costOf: Map<Turn, number>): CutLi
     .sort((a, b) => a - b);
   const median = costs.length ? costs[Math.floor(costs.length / 2)] : 0;
   const dollars = n * median;
+  // No priced tool-calling turns means no typical turn cost: state the count only.
+  const priced = !n || median > 0;
   return {
     id,
     title,
     measurable: true,
     estimate: true,
-    dollars,
+    dollars: priced ? dollars : null,
     count: n,
     headline: n
-      ? `${compact(n)} times an agent checked on a subagent that had already finished. At a typical turn cost that's ${usd(dollars)}.`
+      ? `${compact(n)} times an agent checked on a subagent that had already finished.${priced ? ` At a typical turn cost that's ${usd(dollars)}.` : ""}`
       : "No agent polled a subagent after it finished.",
     action: n ? "Let subagents report back on their own: drop wait or TaskOutput loops after a completion notice." : "Nothing to cut here.",
   };
@@ -313,6 +335,7 @@ export function cacheCliff(ds: Dataset): CutLine {
     title = "Cache cliffs";
   const ev = findCliffs(ds.turns);
   if (!ds.turns.length) return none(id, title, "No turns to check.");
+  if (!ds.turns.some((t) => priceFor(t.model))) return none(id, title, "None of your models has a known price.");
   if (!ev.length)
     return {
       id,
