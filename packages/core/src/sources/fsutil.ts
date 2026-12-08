@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { gunzipSync, zstdDecompressSync } from "node:zlib";
+import * as zlib from "node:zlib";
 
 export function walk(dir: string, match: (name: string) => boolean, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
@@ -26,11 +26,15 @@ export function mtime(path: string): number {
   }
 }
 
+export const canReadZstd = () => typeof (zlib as any).zstdDecompressSync === "function";
+
 /** Reads a log file as text. Handles .zst and .gz. Read-only. */
 export function readLogText(path: string): string {
   let buf: Buffer = readFileSync(path);
-  if (path.endsWith(".zst")) buf = zstdDecompressSync(buf) as Buffer;
-  else if (path.endsWith(".gz")) buf = gunzipSync(buf);
+  if (path.endsWith(".zst")) {
+    if (!canReadZstd()) throw new Error("zstd needs Node 22.15+ or Bun");
+    buf = (zlib as any).zstdDecompressSync(buf) as Buffer;
+  } else if (path.endsWith(".gz")) buf = zlib.gunzipSync(buf);
   return buf.toString("utf8");
 }
 

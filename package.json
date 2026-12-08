@@ -12,7 +12,7 @@
     "build:web": "bun run --cwd apps/web build",
     "check:staged": "bun scripts/check-staged.ts",
     "lint": "biome check packages scripts",
-    "typecheck": "bun run --cwd packages/core typecheck"
+    "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd packages/cli typecheck"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10"

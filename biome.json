@@ -8,7 +8,8 @@
       "!**/*.json",
       "!apps/web/src/routeTree.gen.ts",
       "!**/.wrangler",
-      "!**/.tanstack"
+      "!**/.tanstack",
+      "!**/*.gen.ts"
     ]
   },
   "formatter": {

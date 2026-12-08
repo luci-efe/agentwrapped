@@ -3,6 +3,7 @@ import type { Dataset, Turn } from "../src/index";
 
 // Fake key-shaped strings, assembled at runtime so secret scanners don't flag the test file.
 const FAKE_KEY = ["sk", "ant", "THISISAFAKEKEY1234567890"].join("-");
+
 import { analyze, cleanPrompt, emptyDataset, findCliffs, scrubPrompt, THRESHOLDS } from "../src/index";
 
 const T0 = Date.parse("2026-03-02T09:00:00Z"); // a Monday

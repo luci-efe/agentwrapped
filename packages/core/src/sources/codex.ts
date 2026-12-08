@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { cleanPrompt } from "../prompts";
 import type { Dataset, Turn } from "../types";
 import type { ScanOptions } from "./claude";
-import { eachJsonLine, mtime, parseTs, readLogText, walk } from "./fsutil";
+import { canReadZstd, eachJsonLine, mtime, parseTs, readLogText, walk } from "./fsutil";
 
 export function codexDirs({ home, env = {} }: ScanOptions): string[] {
   const roots = env.CODEX_HOME?.split(",")
@@ -37,13 +37,16 @@ export function scanCodex(ds: Dataset, opts: ScanOptions): void {
     .filter((f) => f.endsWith(".jsonl") || !plain.has(f.replace(/\.(zst|gz)$/, "")))
     .filter((f) => !opts.since || mtime(f) >= opts.since);
   const seenUsage = new Set<string>();
+  let skipped = 0;
   const seenPrompt = new Set<string>();
 
-  for (const file of files) {
+  for (const [fi, file] of files.entries()) {
+    opts.onProgress?.("codex", fi, files.length);
     let text: string;
     try {
       text = readLogText(file);
     } catch {
+      skipped++;
       continue;
     }
     let sessionId = basename(file)
@@ -141,5 +144,9 @@ export function scanCodex(ds: Dataset, opts: ScanOptions): void {
       ds.prompts.push({ agent: "codex", sessionId, ts, text });
     }
   }
-  ds.sources.push({ agent: "codex", found: true, files: files.length });
+  const zst = files.filter((f) => f.endsWith(".zst")).length;
+  const note = skipped
+    ? `${skipped} of ${files.length} files couldn't be read${zst && !canReadZstd() ? " (compressed rollouts need Node 22.15+ or Bun)" : ""}`
+    : undefined;
+  ds.sources.push({ agent: "codex", found: true, files: files.length, ...(note ? { note } : {}) });
 }

@@ -6,6 +6,8 @@ import { eachJsonLine, mtime, parseTs, readLogText, walk } from "./fsutil";
 
 export interface ScanOptions {
   home: string;
+  /** Called after each file, for a progress line. */
+  onProgress?: (agent: "claude" | "codex" | "cursor", done: number, total: number) => void;
   since?: number;
   env?: Record<string, string | undefined>;
 }
@@ -62,7 +64,8 @@ export function scanClaude(ds: Dataset, opts: ScanOptions): void {
   const pollTarget = new Map<string, string>();
   const doneTargets = new Set<string>();
 
-  for (const file of files) {
+  for (const [fi, file] of files.entries()) {
+    opts.onProgress?.("claude", fi, files.length);
     let text: string;
     try {
       text = readLogText(file);

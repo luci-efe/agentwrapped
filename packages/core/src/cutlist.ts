@@ -66,7 +66,10 @@ export function priciestModel(ds: Dataset, costOf: Map<Turn, number>): CutLine {
     .filter(([m]) => provider(m) === provider(top) && unitPrice(m) > 0 && unitPrice(m) < topUnit * 0.8 && unitPrice(m) >= topUnit * 0.2)
     .sort((a, b) => b[1].length - a[1].length)
     .map(([m]) => m);
-  const target = used[0] ?? FALLBACK_DOWNGRADE[provider(top)].find((m) => unitPrice(m) > 0 && unitPrice(m) < topUnit * 0.8);
+  const cheaper = (m: string) => unitPrice(m) > 0 && unitPrice(m) < topUnit * 0.8;
+  // Same generation first (opus-4-5 -> sonnet-4-5), then the fallback list.
+  const sibling = top.includes("opus") ? top.replace("opus", "sonnet") : null;
+  const target = used[0] ?? (sibling && cheaper(sibling) ? sibling : FALLBACK_DOWNGRADE[provider(top)].find(cheaper));
   const small = topTurns.filter((t) => t.output < THRESHOLDS.smallTurnOutput);
   const saved = target ? sumBy(small, (t) => (costOf.get(t) ?? 0) - turnCost({ ...t, model: target })) : 0;
   return {
