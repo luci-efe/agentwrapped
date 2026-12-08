@@ -1,3 +1,4 @@
+import { RUN } from "./name";
 import { REPORT_SCHEMA, type WrappedReport } from "./report";
 
 /** Checks that pasted JSON is an agentwrapped report before the web page renders it. */
@@ -5,7 +6,7 @@ export function validateReport(input: unknown): { ok: true; report: WrappedRepor
   if (!input || typeof input !== "object") return { ok: false, error: "That file isn't JSON from agentwrapped." };
   const r = input as Partial<WrappedReport>;
   if (r.schema !== REPORT_SCHEMA)
-    return { ok: false, error: `Expected "schema": "${REPORT_SCHEMA}". Run \`bunx agentwrapped --json\` and drop that file.` };
+    return { ok: false, error: `Expected "schema": "${REPORT_SCHEMA}". Run \`${RUN} --json\` and drop that file.` };
   const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
   if (!r.totals || !num(r.totals.cost) || !num(r.totals.turns) || !r.totals.tokens || !num(r.totals.tokens.total))
     return { ok: false, error: "The report is missing its totals." };

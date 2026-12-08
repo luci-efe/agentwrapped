@@ -1,6 +1,7 @@
 import {
   type CardSize,
   demoReport,
+  RUN,
   renderCardSvg,
   validateReport,
   type WrappedReport,
@@ -57,8 +58,7 @@ function parseReport(
   } catch {
     return {
       ok: false,
-      error:
-        "That isn't valid JSON. Run `bunx agentwrapped --json > wrapped.json` and drop that file.",
+      error: `That isn't valid JSON. Run \`${RUN} --json > wrapped.json\` and drop that file.`,
     }
   }
   const v = validateReport(json)
@@ -90,7 +90,7 @@ function CardPage() {
     if (file.size > MAX_BYTES) {
       setState({
         kind: "error",
-        message: `${file.name} is ${(file.size / 1e6).toFixed(1)} MB. A report is a few KB: drop the output of \`agentwrapped --json\`, not a raw log.`,
+        message: `${file.name} is ${(file.size / 1e6).toFixed(1)} MB. A report is a few KB: drop the output of \`${RUN} --json\`, not a raw log.`,
       })
       return
     }
@@ -123,9 +123,9 @@ function CardPage() {
       <header className="grid max-w-[64ch] gap-3">
         <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">Make your card</h1>
         <p className="text-lg text-muted-foreground">
-          Drop the JSON from{" "}
-          <code className="whitespace-nowrap text-foreground">agentwrapped --json</code>. It is read
-          and drawn right here in your browser, then exported as a PNG. Nothing is uploaded.
+          Drop the JSON from <code className="whitespace-nowrap text-foreground">{RUN} --json</code>
+          . It is read and drawn right here in your browser, then exported as a PNG. Nothing is
+          uploaded.
         </p>
       </header>
 
@@ -161,7 +161,7 @@ function CardPage() {
                 <p className="text-muted-foreground">
                   Run this, then drop <code>wrapped.json</code> above.
                 </p>
-                <CodeBlock code="bunx agentwrapped --json > wrapped.json" label="Terminal" />
+                <CodeBlock code={`${RUN} --json > wrapped.json`} label="Terminal" />
                 <p className="text-sm text-muted-foreground">
                   Add <code>--redact</code> to leave prompt text out, or{" "}
                   <Link to="/card" search={{ demo: true }} className="underline">

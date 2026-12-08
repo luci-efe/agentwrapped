@@ -69,3 +69,11 @@ test("validateReport rejects malformed cut lines and roast", () => {
   expect(validateReport({ ...base, topPrompt: { text: 1, count: 2 } }).ok).toBe(false);
   expect(validateReport(base).ok).toBe(true);
 });
+
+test("the npm name lives in one place: core's PACKAGE_NAME matches the CLI package", async () => {
+  const { PACKAGE_NAME, COMMAND, RUN } = await import("../src/name");
+  const pkg = await Bun.file(new URL("../../cli/package.json", import.meta.url)).json();
+  expect(pkg.name).toBe(PACKAGE_NAME);
+  expect(Object.keys(pkg.bin)).toEqual([COMMAND]);
+  expect(RUN).toBe(`bunx ${PACKAGE_NAME}`);
+});

@@ -13,7 +13,7 @@ Nothing leaves your machine. No network calls, no API key, no telemetry. The fir
 
 ![Card page with the demo report (synthetic data)](screenshots/card-demo-1440.png)
 
-> **Name not settled.** The npm name `agentwrapped` is already taken by an unrelated package that uploads a recap. Until a name is chosen, `bunx agentwrapped` from the registry runs **their** package, not this one. Use the local build below.
+> **Working name.** The npm package is `agent-wrapped` for now; the command it installs is `agentwrapped`. The final name is not chosen and nothing is on npm yet, so use the local build below. The name lives in `packages/core/src/name.ts` (plus `packages/cli/package.json`, kept in sync by a test).
 
 ## Use it (local build)
 
@@ -27,7 +27,7 @@ node packages/cli/dist/cli.js --open       # self-contained HTML card with PNG e
 node packages/cli/dist/cli.js watch        # is the Claude Code cache warm, and what will the next message cost
 ```
 
-Options: `--year <yyyy|all>`, `--agent claude,codex,cursor`, `--redact` (leave prompt text out), `--tz <zone>`, `--no-color`. Runs on Node 22+ and Bun; `npx ./agentwrapped-0.1.0.tgz` works from `npm pack`.
+Options: `--year <yyyy|all>`, `--agent claude,codex,cursor`, `--redact` (leave prompt text out), `--tz <zone>`, `--no-color`. Runs on Node 22+ and Bun; `npx ./agent-wrapped-0.1.0.tgz` works from `npm pack`.
 
 ## What the cut list checks
 

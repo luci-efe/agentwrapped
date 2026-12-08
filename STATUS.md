@@ -4,13 +4,13 @@ Updated 2026-12-08.
 
 ## Verified
 
-- **Tests:** `bun test packages` passes, 33 tests (core 24, cli 9). Fixtures are synthetic.
+- **Tests:** `bun test packages` passes, 34 tests (core 25, cli 9). Fixtures are synthetic.
 - **Typecheck and lint:** `bun run typecheck` and `bun run lint` are clean. In `apps/web`, `bunx biome check .` is clean too. Root `overrides` pins `@types/node` to ^22 so the CLI and the web app load one copy.
 - **CLI on fixtures:** with `AGENTWRAPPED_HOME` set to the synthetic home from `packages/cli/test/fixture.ts`, `node packages/cli/dist/cli.js --year all` prints $3.29, 42 turns, 2 sessions. `--demo` prints the $1,707 demo year.
 - **CLI on this Mac's real logs:** runs. Only totals were reported.
   - Claude Code + Codex: $6,359, 119,540 turns, 497 sessions, 21.5B tokens.
   - Takes about 49 s and 1.4 GB RSS, mostly from Codex rollouts.
-- **npx:** `npm pack` followed by `npx ./agentwrapped-0.1.0.tgz --version` works.
+- **npx:** `npm pack` followed by `npx ./agent-wrapped-0.1.0.tgz --version` and `--demo` works.
 - **`watch --once` on real logs:** shows the model, context size, cache TTL, warm or cold, and the next-message cost.
 - **`--open` HTML card:** renders in a browser with no network requests (CSP `default-src 'none'`). Both PNG exports produce blobs of the right size.
 - **Web app:** `bun run build` (vite build + tsc) passes, and `bun run preview` serves `/` and `/card` on workerd locally.
@@ -43,7 +43,13 @@ Updated 2026-12-08.
 
 ## Open decisions (Fernando)
 
-1. **npm name.** `agentwrapped` is taken by an unrelated package (created 2026-06-24) that uploads a recap. `agent-wrapped` and `agentswrapped` are free as of 2026-12-08. Until this is decided, every `bunx agentwrapped` in the copy points at their package.
+1. **npm name.** Working name: package `agent-wrapped`, command `agentwrapped`. It is set in `packages/core/src/name.ts` and `packages/cli/package.json`, and a test keeps the two in sync. Nothing is claimed or published.
+   Registry check, 2026-12-08:
+   - `agentwrapped`: taken, by maintainer `experience-team`, created 2026-06-24. Same idea, but it uploads a recap for a share link.
+   - `agentwrapped-cli`: taken, by `ilconcetto.org`, created 2026-12-04. It is "a local, offline year in review for AI coding agents".
+   - `wrapped-agents`: taken, by `leonardodaviti`, created 2026-12-04. It covers 8 agents and runs locally.
+   - `agent-wrapped`: free.
+   - `agentswrapped`: free.
 2. **Codex parse cost.** About 49 s and 1.4 GB RSS on 383 MB of rollouts. Streaming with head-only line filtering would cut it.
 3. **Bot-driven sessions.** Codex sessions run by bots inflate "Longest session". Options: exclude sessions with no user prompts, or keep them as they are.
 4. **Prices.** API list prices are labelled "estimated". Subscription users may want a "you paid $X flat" line.

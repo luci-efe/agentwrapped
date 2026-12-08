@@ -5,6 +5,7 @@ export { CARD_SIZES, CARD_THEME, type CardOptions, type CardSize, cardFacts, ren
 export { THRESHOLDS } from "./cutlist";
 export { demoDataset, demoReport } from "./demo";
 export * from "./format";
+export { COMMAND, PACKAGE_NAME, RUN } from "./name";
 export { PRICING_SOURCE, priceFor } from "./pricing";
 export * from "./report";
 export * from "./types";

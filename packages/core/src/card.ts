@@ -1,4 +1,5 @@
 import { compact, hourLabel, usd, WEEKDAYS } from "./format";
+import { RUN } from "./name";
 import type { WrappedReport } from "./report";
 
 export type CardSize = "portrait" | "landscape";
@@ -180,7 +181,7 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
       text(x, y + 50, c.dollars, { size: 38, font: "mono", weight: 700, fill: t.accent });
       text(x, y + 86, c.title, { size: 24, fill: t.muted });
     });
-    label(P, H - 52, "bunx agentwrapped", 20);
+    label(P, H - 52, RUN, 20);
     label(W - P, H - 52, "made offline. nothing left this machine", 20, "end");
   } else {
     const P = 60;
@@ -205,7 +206,7 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
     });
     label(rx, 488, "When you work", 16);
     hourBars(rx, 502, W - P - rx, 44);
-    label(P, H - 36, "bunx agentwrapped", 16);
+    label(P, H - 36, RUN, 16);
     label(W - P, H - 36, "nothing left this machine", 16, "end");
   }
 

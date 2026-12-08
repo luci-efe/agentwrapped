@@ -1,4 +1,5 @@
 import { compact, minutes, pct, usd } from "./format";
+import { RUN } from "./name";
 import { contextTokens, priceFor, turnCost } from "./pricing";
 import type { CutLine } from "./report";
 import type { Dataset, Turn } from "./types";
@@ -334,8 +335,7 @@ export function cacheCliff(ds: Dataset): CutLine {
     count: ev.length,
     tokens: sumBy(ev, (e) => e.tokens),
     headline: `${compact(ev.length)} times you came back after the prompt cache expired and paid to re-send the whole context: ${usd(dollars)}. Worst one: ${usd(worst.dollars)} after a ${minutes(worst.gapMs)} break.`,
-    action:
-      "Back from a break of more than 5 minutes on a big session? Start a fresh one with a short summary instead of resuming. `agentwrapped watch` shows when the cache goes cold.",
+    action: `Back from a break of more than 5 minutes on a big session? Start a fresh one with a short summary instead of resuming. \`${RUN} watch\` shows when the cache goes cold.`,
   };
 }
 

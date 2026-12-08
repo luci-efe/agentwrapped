@@ -1,4 +1,4 @@
-import { demoReport, PRICING_SOURCE } from "@agentwrapped/core/browser"
+import { demoReport, PRICING_SOURCE, RUN } from "@agentwrapped/core/browser"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { ArrowRightIcon } from "lucide-react"
 import { CodeBlock } from "@/components/code-block"
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
 const demo = demoReport(2026)
 const demoCuts = new Map(demo.cutListAll.map((c) => [c.id, c]))
 
-const WATCH_SAMPLE = `$ bunx agentwrapped watch
+const WATCH_SAMPLE = `$ ${RUN} watch
 sonnet-4-5 · 182.4k context · 5m cache
 ● WARM   expires in 3:12
   Next message now:  ~$0.05
@@ -171,11 +171,10 @@ function Home() {
           <div className="grid gap-3">
             <h2 className="text-4xl font-bold tracking-tight">Make yours</h2>
             <p className="max-w-[60ch] text-muted-foreground">
-              Run{" "}
-              <code className="text-foreground">bunx agentwrapped --json &gt; wrapped.json</code>,
-              then drop the file on the card page. Or skip the browser:{" "}
-              <code className="text-foreground">bunx agentwrapped --open</code> writes the card as a
-              single HTML file.
+              Run <code className="text-foreground">{RUN} --json &gt; wrapped.json</code>, then drop
+              the file on the card page. Or skip the browser:{" "}
+              <code className="text-foreground">{RUN} --open</code> writes the card as a single HTML
+              file.
             </p>
             <p className="text-sm text-muted-foreground">
               Dollar figures are estimates at API list prices from the{" "}

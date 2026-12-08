@@ -3,6 +3,7 @@ export { CARD_SIZES, CARD_THEME, type CardOptions, type CardSize, cardFacts, esc
 export { buildCutList, findCliffs, THRESHOLDS } from "./cutlist";
 export { demoDataset, demoReport } from "./demo";
 export * from "./format";
+export { COMMAND, PACKAGE_NAME, RUN } from "./name";
 export { contextTokens, normalizeModel, PRICING_SOURCE, priceFor, totalTokens, turnCost } from "./pricing";
 export { cleanPrompt, scrubPrompt } from "./prompts";
 export * from "./report";

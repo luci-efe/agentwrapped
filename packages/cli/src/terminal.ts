@@ -98,7 +98,7 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
   L.push(`${pad}${s.muted(`· Prices: ${r.pricing.name}, snapshot ${r.pricing.date}.`)}`);
   L.push("");
   L.push(
-    `${pad}${s.bold("agentwrapped --open")} ${s.muted("share card")}   ${s.bold("agentwrapped watch")} ${s.muted("live cache timer")}   ${s.bold("--json")} ${s.muted("for the web card")}`,
+    `${pad}${s.bold("--open")} ${s.muted("share card")}   ${s.bold("watch")} ${s.muted("live cache timer")}   ${s.bold("--json")} ${s.muted("for the web card")}`,
   );
   L.push("");
   return L.join("\n");
