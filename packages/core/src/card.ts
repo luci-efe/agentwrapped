@@ -7,15 +7,20 @@ export const CARD_SIZES: Record<CardSize, { width: number; height: number }> = {
   landscape: { width: 1200, height: 630 },
 };
 
+/** Biggest font size at which a short numeric string fits maxWidth (Bricolage 800 digits run about 0.58em). */
+const fit = (s: string, maxWidth: number, max: number) => Math.min(max, Math.floor(maxWidth / (s.length * 0.58)));
+
 export const CARD_THEME = {
-  bg: "#121212",
-  panel: "#1c1b1a",
-  ink: "#f4f1ec",
-  muted: "#a8a29a",
-  hair: "#34312e",
-  accent: "#ff7a45",
-  sans: "'Hanken Grotesk Variable', 'Hanken Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
-  mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace",
+  // design/DESIGN.md agentwrapped preset: dark-first, hot raspberry, Bricolage Grotesque + Geist Mono.
+  // OKLCH roles converted to hex for SVG/canvas: bg 0.2/0.01/10, ink 0.96/0.008/10, muted 0.74/0.014/10, accent 0.7/0.2/10.
+  bg: "#1a1415",
+  panel: "#221b1c",
+  ink: "#f7f0f0",
+  muted: "#b3a7a9",
+  hair: "#393031",
+  accent: "#ff5c82",
+  sans: "'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  mono: "'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace",
 };
 
 const AGENT_NAMES: Record<string, string> = { claude: "Claude Code", codex: "Codex", cursor: "Cursor" };
@@ -147,20 +152,20 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
     text(P, 118, f.title, { size: 28, font: "mono", weight: 600, upper: true, spacing: 2 });
     label(W - P, 118, f.agents, 22, "end");
     line(P, 150, W - P, 150);
-    label(P, 214, "Estimated spend at API prices", 22);
-    text(P - 6, 380, f.cost, { size: f.cost.length > 7 ? 160 : 190, weight: 760, spacing: -6 });
-    text(P, 436, f.subline, { size: 28, fill: t.muted });
-    const roast = wrap(f.roast, 46, W - 2 * P - 40, 3, 0.5);
-    out.push(`<rect x="${P}" y="488" width="6" height="${roast.length * 58 - 6}" fill="${t.accent}"/>`);
-    roast.forEach((l, i) => text(P + 34, 530 + i * 58, l, { size: 46, weight: 600, fill: t.ink }));
-    const gy = 714,
+    label(P, 200, "Estimated spend at API prices", 22);
+    text(P - 8, 420, f.cost, { size: fit(f.cost, W - 2 * P, 260), weight: 800, spacing: -8 });
+    text(P, 474, f.subline, { size: 28, fill: t.muted });
+    const roast = wrap(f.roast, 44, W - 2 * P - 44, 3, 0.5);
+    text(P - 4, 590, "\u201c", { size: 96, weight: 800, fill: t.accent });
+    roast.forEach((l, i) => text(P + 44, 572 + i * 56, l, { size: 44, weight: 600, fill: t.ink }));
+    const gy = 744,
       colW = (W - 2 * P) / 2;
     f.stats.forEach((s, i) => {
       const x = P + (i % 2) * colW,
-        y = gy + Math.floor(i / 2) * 150;
+        y = gy + Math.floor(i / 2) * 128;
       label(x, y, s.label, 20);
-      text(x, y + 58, s.value.length > 16 ? `${s.value.slice(0, 15)}…` : s.value, { size: s.value.length > 11 ? 40 : 52, weight: 700 });
-      text(x, y + 96, s.sub, { size: 24, fill: t.muted });
+      text(x, y + 52, s.value.length > 16 ? `${s.value.slice(0, 15)}…` : s.value, { size: s.value.length > 11 ? 38 : 46, weight: 700 });
+      text(x, y + 86, s.sub, { size: 24, fill: t.muted });
     });
     label(P, 1008, "When you work", 20);
     label(W - P, 1008, "midnight to 11 PM", 20, "end");
@@ -182,12 +187,12 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
     text(P, 84, f.title, { size: 24, font: "mono", weight: 600, upper: true, spacing: 2 });
     label(W - P, 84, f.agents, 18, "end");
     line(P, 110, W - P, 110);
-    label(P, 166, "Estimated spend at API prices", 18);
-    text(P - 4, 284, f.cost, { size: f.cost.length > 7 ? 112 : 128, weight: 760, spacing: -4 });
+    label(P, 160, "Estimated spend at API prices", 18);
+    text(P - 5, 290, f.cost, { size: fit(f.cost, 600, 156), weight: 800, spacing: -5 });
     text(P, 330, f.subline, { size: 21, fill: t.muted });
     const roast = wrap(f.roast, 30, 560, 4, 0.5);
-    out.push(`<rect x="${P}" y="372" width="5" height="${roast.length * 40 - 4}" fill="${t.accent}"/>`);
-    roast.forEach((l, i) => text(P + 24, 400 + i * 40, l, { size: 30, weight: 600 }));
+    text(P - 3, 418, "\u201c", { size: 64, weight: 800, fill: t.accent });
+    roast.forEach((l, i) => text(P + 30, 400 + i * 40, l, { size: 30, weight: 600 }));
     const rx = 720;
     label(rx, 166, "The cut list", 18);
     const cuts = f.cuts.slice(0, 4);

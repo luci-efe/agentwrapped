@@ -23,8 +23,8 @@ export function buildRoast(r: WrappedReport): string[] {
     add(
       3 + Math.log10(r.topPrompt.count) * 2,
       short
-        ? `You typed "${r.topPrompt.text}" ${r.topPrompt.count.toLocaleString("en-US")} times. At some point that stops being a prompt and becomes a prayer.`
-        : `Your most-repeated prompt went out ${r.topPrompt.count.toLocaleString("en-US")} times. Have you considered a keyboard shortcut. Or a therapist.`,
+        ? `You typed “${r.topPrompt.text}” ${r.topPrompt.count.toLocaleString("en-US")} times. At some point that stops being a prompt and becomes a prayer.`
+        : `Your most-repeated prompt went out ${r.topPrompt.count.toLocaleString("en-US")} times. Have you considered a keyboard shortcut, or a therapist.`,
     );
   }
   const h = r.busiest.hour;

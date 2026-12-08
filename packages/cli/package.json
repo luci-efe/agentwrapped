@@ -5,9 +5,13 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "bin": { "agentwrapped": "dist/cli.js" },
+  "bin": {
+    "agentwrapped": "dist/cli.js"
+  },
   "files": ["dist"],
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "fonts": "bun scripts/gen-fonts.ts",
     "build": "bun scripts/gen-fonts.ts && bun scripts/build.ts",
@@ -17,8 +21,8 @@
   },
   "devDependencies": {
     "@agentwrapped/core": "workspace:*",
-    "@fontsource-variable/hanken-grotesk": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@types/bun": "^1.3.4",
     "typescript": "^6.0.3"
   }

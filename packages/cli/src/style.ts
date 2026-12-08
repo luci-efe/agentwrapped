@@ -12,10 +12,10 @@ export function styles(on: boolean) {
     on,
     bold: w("\x1b[1m", "\x1b[22m"),
     dim: w("\x1b[2m", "\x1b[22m"),
-    accent: w("\x1b[38;2;255;122;69m", "\x1b[39m"),
+    accent: w("\x1b[38;2;255;92;130m", "\x1b[39m"),
     green: w("\x1b[38;2;94;201;140m", "\x1b[39m"),
     blue: w("\x1b[38;2;120;170;255m", "\x1b[39m"),
-    muted: w("\x1b[38;2;150;144;136m", "\x1b[39m"),
+    muted: w("\x1b[38;2;179;167;169m", "\x1b[39m"),
     inverse: w("\x1b[7m", "\x1b[27m"),
   };
 }
