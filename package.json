@@ -1,0 +1,12 @@
+{
+  "name": "agentwrapped-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "bun test packages",
+    "build:cli": "bun run --cwd packages/cli build",
+    "build:web": "bun run --cwd apps/web build",
+    "check:staged": "bun scripts/check-staged.ts"
+  }
+}

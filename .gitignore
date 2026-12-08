@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.output/
+.wrangler/
+.tanstack/
+.vinxi/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+# local runs against real logs must never be committed
+out/
+*.real.json
+agentwrapped-card*.html
