@@ -160,12 +160,12 @@ describe("renderShareSvg", () => {
   test("with a plan: badge on story and wide, plan in the square's label, automated stat shown", () => {
     const r = withPlan();
     const f = shareFacts(r);
-    expect(f.badge?.[0]).toBe("Paid $2,200 flat. Got 6× back.");
-    expect(f.planShort).toBe("6× your plan");
+    expect(f.badge?.[0]).toBe("Paid $2,200 flat. Got 6.4× back.");
+    expect(f.planShort).toBe("6.4× your plan");
     expect(f.stats.map((s) => s.id)).toContain("automated");
-    expect(texts(renderShareSvg(r, "story"))).toContain("Paid $2,200 flat. Got 6× back.");
+    expect(texts(renderShareSvg(r, "story"))).toContain("Paid $2,200 flat. Got 6.4× back.");
     expect(renderShareSvg(r, "wide")).toContain("<rect x=");
-    expect(texts(renderShareSvg(r, "square")).join(" ")).toContain("at API prices, 6× your plan");
+    expect(texts(renderShareSvg(r, "square")).join(" ")).toContain("at API prices, 6.4× your plan");
     // --humans-only drops the automated stat and the Conductor.
     expect(shareFacts({ ...r, humansOnly: true }).stats.map((s) => s.id)).not.toContain("automated");
   });
@@ -250,6 +250,9 @@ describe("renderShareSvg", () => {
     expect(shareModelName("gpt-5-codex")).toBe("GPT-5 Codex");
     expect(shareModelName("gemini-2.5-pro")).toBe("Gemini 2.5 Pro");
     expect(shareModelName("anthropic/claude-sonnet-4-5")).toBe("Sonnet 4.5");
+    expect(shareModelName("grok-4.20-beta-0309-reasoning")).toBe("Grok 4.20 Reasoning");
+    expect(shareModelName("deep-research-preview-04-2026")).toBe("Deep Research Preview");
+    expect(shareModelName("grok-code-fast-1-0825")).toBe("Grok Code Fast 1");
     expect(shareModelName("")).toBe("");
   });
 

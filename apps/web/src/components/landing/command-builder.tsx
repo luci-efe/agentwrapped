@@ -1,5 +1,5 @@
 import { CheckIcon, CopyIcon, PlusIcon } from "lucide-react"
-import { useEffect, useId, useRef, useState } from "react"
+import { Fragment, useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
 import { site } from "@/site"
 
@@ -89,15 +89,19 @@ export function CommandBuilder() {
             aria-live="polite"
             className="min-w-0 basis-full py-2 md:basis-auto md:flex-1 font-mono text-[clamp(1.25rem,0.75rem+2.4vw,2.75rem)] leading-tight font-semibold tracking-[-0.02em] break-words"
           >
-            <span aria-hidden className="opacity-70 select-none">
-              ${" "}
-            </span>
-            {/* Tokens never break inside (not even at the hyphen in agent-wrapped), only between, and a flag keeps its value. */}
+            {/* Tokens never break inside (not even at the hyphen in agent-wrapped), only between, and $ stays with the runner. */}
             {[...base.split(" "), ...chosen].map((token, i) => (
-              <span key={token} className="whitespace-nowrap">
+              <Fragment key={token}>
                 {i ? " " : ""}
-                {token}
-              </span>
+                <span className="whitespace-nowrap">
+                  {i === 0 ? (
+                    <span aria-hidden className="opacity-70 select-none">
+                      ${" "}
+                    </span>
+                  ) : null}
+                  {token}
+                </span>
+              </Fragment>
             ))}
           </code>
           <button
@@ -148,7 +152,7 @@ export function CommandBuilder() {
           <li className="grid content-center rounded-2xl border border-dashed p-4 text-muted-foreground md:p-5">
             <p>
               Everything else:{" "}
-              <code className="whitespace-nowrap text-foreground">{site.npx} --help</code>
+              <code className="whitespace-nowrap text-foreground">{base} --help</code>
             </p>
           </li>
         </ul>

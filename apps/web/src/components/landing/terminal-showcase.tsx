@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react"
  * Any file that is missing degrades on its own: the GIF falls back to a text capture,
  * a missing slide drops out of the grid.
  */
-const GIF = { src: "/terminal/story.gif", width: 1280, height: 800 }
+const GIF = { src: "/terminal/story.gif", width: 1100, height: 794 }
 const STILL = "/terminal/slide-volume.png"
 const SLIDES = [
   { src: "/terminal/slide-volume.png", caption: "How much you ran" },
@@ -149,8 +149,8 @@ function Slide({ src, caption }: { src: string; caption: string }) {
           ref={ref}
           onError={onError}
           src={src}
-          width={1280}
-          height={800}
+          width={2200}
+          height={1588}
           alt={`Terminal slide: ${caption.toLowerCase()}, synthetic data.`}
           loading="lazy"
           className="block h-auto w-full"
@@ -164,10 +164,10 @@ function Slide({ src, caption }: { src: string; caption: string }) {
 /** Fallback when no capture is available: the CLI's own output for the demo year, as text. */
 const DEMO_OUTPUT = `AGENT WRAPPED 2026
 ──────────────────────────────────────
-$1,707  estimated at API list prices
-2.6B tokens · 18k turns · 492 sessions
+$1,709  estimated at API list prices
+2.6B tokens · 19.3k turns · 624 sessions
 
-▌ You typed “run the tests” 1,178
+▌ You typed “run the tests” 1,177
 ▌ times. At some point that stops
 ▌ being a prompt and becomes a prayer.
 
@@ -176,7 +176,7 @@ THE CUT LIST
 2. $467     Cache cliffs
 3. $238     Priciest model
 4. $116     Setup re-read every turn
-5. $20.97   Polling finished subagents`
+5. $18.48   Polling finished subagents`
 
 function TextCapture() {
   return (

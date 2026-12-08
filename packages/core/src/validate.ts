@@ -6,7 +6,7 @@ export function validateReport(input: unknown): { ok: true; report: WrappedRepor
   if (!input || typeof input !== "object") return { ok: false, error: "That file isn't JSON from agentwrapped." };
   const r = input as Partial<WrappedReport>;
   if (r.schema !== REPORT_SCHEMA)
-    return { ok: false, error: `Expected "schema": "${REPORT_SCHEMA}". Run \`${RUN} --json\` and drop that file.` };
+    return { ok: false, error: `Expected "schema": "${REPORT_SCHEMA}". Run \`${RUN} --json\` to generate a report.` };
   const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
   const numOrNull = (v: unknown) => v === null || num(v);
   const strOrNull = (v: unknown) => v === null || typeof v === "string";

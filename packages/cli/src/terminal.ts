@@ -242,7 +242,7 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
   if (r.pricing) L.push(`${pad}${s.muted(`· Prices: ${r.pricing.name}, snapshot ${r.pricing.date}.`)}`);
   L.push("");
   L.push(
-    `${pad}${s.bold("--share")} ${s.muted("card images")}   ${s.bold("--open")} ${s.muted("HTML card")}   ${s.bold("watch")} ${s.muted("live cache timer")}   ${s.bold("--json")} ${s.muted("for the web")}`,
+    `${pad}${s.bold("--share")} ${s.muted("card images")}   ${s.bold("--open")} ${s.muted("HTML card")}   ${s.bold("watch")} ${s.muted("live cache timer")}   ${s.bold("--json")} ${s.muted("raw report")}`,
   );
   L.push("");
   return L.join("\n");

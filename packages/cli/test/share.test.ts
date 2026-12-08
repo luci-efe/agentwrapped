@@ -60,7 +60,7 @@ describe("caption", () => {
       plan: { id: "max-20x", label: "Max 20x", monthly: 200, months: 11, paid, ratio: 6.4 },
       totals: { ...r.totals, cost: paid * 6.4 },
     };
-    expect(buildCaption(planned)).toContain("6× what I paid");
+    expect(buildCaption(planned)).toContain("6.4× what I paid");
     expect(buildCaption({ ...r, plan: null })).not.toContain("what I paid");
   });
 

@@ -41,7 +41,7 @@ Options
                       chatgpt-pro, cursor-pro, a comma list ("max200,plus") or a monthly figure ("$150")
   --humans-only       Leave out sessions started by scripts, SDKs and bots
   --share [dir]       Save three share images (story, wide, square) and print a caption
-  --json              Print the report as JSON (drop it on the web card page)
+  --json              Print the report as JSON
   --open              Write a self-contained HTML card and open it
   --out <file>        Where --open writes the HTML (default: ./agentwrapped-card-<year>.html)
   --redact            Hide prompt text from the report and the cards

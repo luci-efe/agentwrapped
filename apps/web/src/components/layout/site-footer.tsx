@@ -14,7 +14,7 @@ export function SiteFooter() {
         </p>
         <a
           href={site.repoUrl}
-          className="font-medium text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-foreground"
+          className="inline-flex min-h-11 items-center font-medium text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-foreground sm:min-h-8"
         >
           github.com/luci-efe/agentwrapped
         </a>

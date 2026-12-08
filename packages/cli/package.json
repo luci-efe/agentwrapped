@@ -2,14 +2,37 @@
   "name": "agent-wrapped",
   "version": "0.1.0",
   "description": "Your year with coding agents: a share card and a cut list, from local logs. Nothing leaves your machine.",
-  "private": true,
   "license": "MIT",
+  "homepage": "https://wrapped.agenticengineering.agency",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luci-efe/agentwrapped.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/luci-efe/agentwrapped/issues"
+  },
+  "keywords": [
+    "ai",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini",
+    "opencode",
+    "grok",
+    "wrapped",
+    "cli"
+  ],
   "type": "module",
   "bin": {
+    "agent-wrapped": "dist/cli.js",
     "agentwrapped": "dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22"

@@ -2,7 +2,7 @@
 // Ink and React are bundled in. Two things are kept out:
 // - react-devtools-core: Ink only loads it when DEV=true and it is installed; a stub keeps the import from failing.
 // - @napi-rs/canvas: a native module the share images need, installed as a real dependency.
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BunPlugin } from "bun";
 
@@ -47,4 +47,8 @@ if (!res.success) {
 const code = readFileSync(out, "utf8").replace(/^#!.*\n/, "");
 writeFileSync(out, `#!/usr/bin/env node\n${code}`);
 chmodSync(out, 0o755);
+for (const doc of ["README.md", "LICENSE"]) {
+  const src = join(root, "..", "..", doc);
+  if (existsSync(src)) copyFileSync(src, join(root, doc));
+}
 console.log(`dist/cli.js: ${(code.length / 1024).toFixed(0)} KB`);

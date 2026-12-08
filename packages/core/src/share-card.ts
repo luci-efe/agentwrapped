@@ -50,8 +50,8 @@ export const SHARE_THEMES: Record<ShareThemeId, ShareTheme> = {
   nocturne: { bg: "#120f2e", ink: "#f4f1ff", muted: "#aba5d8", pop: "#c8ff3d", onPop: "#120f2e", shape: "#3a3194" },
   daybreak: { bg: "#ffefd9", ink: "#23140a", muted: "#6b5243", pop: "#c93508", onPop: "#ffffff", shape: "#f6c49a" },
   overclock: { bg: "#ff6b8f", ink: "#1a0710", muted: "#3d0a1b", pop: "#3a0ca3", onPop: "#ffffff", shape: "#ff86a5" },
-  fleet: { bg: "#1634e8", ink: "#ffffff", muted: "#cdd4ff", pop: "#ffd43b", onPop: "#101a66", shape: "#4d68ff" },
-  trail: { bg: "#0c3a2d", ink: "#ebfff5", muted: "#9fcab7", pop: "#ff8a3d", onPop: "#0c3a2d", shape: "#1d6650" },
+  fleet: { bg: "#1634e8", ink: "#ffffff", muted: "#cdd4ff", pop: "#ffd43b", onPop: "#101a66", shape: "#0e25b3" },
+  trail: { bg: "#0c3a2d", ink: "#ebfff5", muted: "#9fcab7", pop: "#ff8a3d", onPop: "#0c3a2d", shape: "#144f3d" },
   sunday: { bg: "#ffd84d", ink: "#1b1400", muted: "#5a4700", pop: "#6a1fff", onPop: "#ffffff", shape: "#f2b600" },
   studio: { bg: "#161214", ink: "#f7f0f0", muted: "#b3a7a9", pop: "#ff5c82", onPop: "#161214", shape: "#3d2f34" },
 };
@@ -95,13 +95,15 @@ export function pickPersona(r: WrappedReport): Persona {
       line: allTime ? "You didn't write code. You ran a fleet." : "You didn't write code this year. You ran a fleet.",
       theme: "fleet",
     };
-  if (s.ratio >= 5)
+  if (s.ratio >= 5) {
+    const times = formatRatio(s.ratio);
     return {
       id: "arbitrageur",
       name: "The Arbitrageur",
-      line: `Your plan paid for itself ${Math.floor(s.ratio)} times over. The house noticed.`,
+      line: `Your plan paid for itself ${times} times over. The house noticed.`,
       theme: "overclock",
     };
+  }
   if (s.night >= 0.3 || (s.busiest !== null && (s.busiest >= 22 || s.busiest <= 3)))
     return {
       id: "night-shift",
@@ -168,6 +170,10 @@ export function shareHour(h: number): string {
   return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "am" : "pm"}`;
 }
 
+function formatRatio(r: number): string {
+  return r >= 10 ? String(Math.round(r)) : (Math.round(r * 10) / 10).toString();
+}
+
 function hoursValue(h: number): string {
   return h >= 10 ? `${Math.round(h)}` : (Math.round(h * 10) / 10).toString();
 }
@@ -185,7 +191,12 @@ export function shareDate(d: string): string | null {
 export function shareModelName(m: string): string {
   const trimmed = m.trim();
   if (!trimmed) return "";
-  const base = (trimmed.split("/").pop() ?? trimmed).replace(/(?:-\d{4}-\d{2}-\d{2}|-\d{8})$/, "");
+  const base = (trimmed.split("/").pop() ?? trimmed)
+    .replace(/-\d{4}-\d{2}-\d{2}(?=-|$)/g, "")
+    .replace(/-\d{8}(?=-|$)/g, "")
+    .replace(/-(?:0[1-9]|1[0-2])-\d{4}(?=-|$)/g, "")
+    .replace(/-(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?=-|$)/g, "")
+    .replace(/-(?:experimental|beta|latest)(?=-|$)/gi, "");
   if (!base) return "";
   // OpenAI o-series (o1, o3, o3-mini, o4-mini, o3-pro) stays lowercase.
   if (/^o\d+(?:-|$)/i.test(base)) return base.toLowerCase();
@@ -292,7 +303,7 @@ export function shareFacts(r: WrappedReport, opts: { redact?: boolean } = {}): S
     const ratio = cost / plan.paid;
     const paid = shareDollars(plan.paid);
     if (ratio >= 1) {
-      const x = ratio >= 2 ? `${Math.floor(ratio)}×` : `${(Math.floor(ratio * 10) / 10).toFixed(1)}×`;
+      const x = `${formatRatio(ratio)}×`;
       badge = [`Paid ${paid} flat. Got ${x} back.`, `Got ${x} back on ${paid}.`, `${x} back`];
       planShort = `${x} your plan`;
     } else {
@@ -335,8 +346,9 @@ export function shareFacts(r: WrappedReport, opts: { redact?: boolean } = {}): S
   const first = r.firstSession?.date ? shareDate(r.firstSession.date) : null;
   if (first) stats.push({ id: "first", value: first, label: "first session" });
 
+  const normalizeAmPm = (s: string) => s.replace(/\b(1[0-2]|[1-9]) (AM|PM)\b/g, (_, n, ap) => `${n} ${ap.toLowerCase()}`);
   const peak = sum(r.hours) > 0 && r.busiest.hour !== null ? { hour: r.busiest.hour, label: shareHour(r.busiest.hour) } : null;
-  const sentences = [...r.roast.filter((l) => l && roastAllowed(l, r, !!opts.redact)), persona.line];
+  const sentences = [...r.roast.filter((l) => l && roastAllowed(l, r, !!opts.redact)).map(normalizeAmPm), persona.line];
 
   return {
     persona,
@@ -474,15 +486,15 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
   story: {
     margin: 96,
     floor: 28,
-    kicker: { size: 40, y: 300 },
-    name: { size: 128, min: 96, step: 112, y: 424, width: 888 },
-    sentence: { size: 42, step: 54, y: 612, lines: 3, width: 888 },
-    dial: { cx: 540, cy: 950, r: 184, inner: 96, min: 16, max: 62, stroke: 14, hour: 50, hourY: 956, label: 28, labelY: 990 },
-    hero: { size: 190, min: 120, width: 888, y: 1304 },
-    heroLabel: { size: 36, y: 1358, lines: 1, step: 44, width: 888 },
-    badge: { h: 68, top: 1390, text: 34, pad: 32, maxWidth: 888 },
-    stats: { xs: [96, 392, 688], width: 296, value: 52, valueMin: 40, valueY: 1512, label: 28, labelY: 1552, noBadgeShift: 86 },
-    footer: { y: 1608, command: 28, url: 26 },
+    kicker: { size: 40, y: 280 },
+    name: { size: 128, min: 96, step: 112, y: 396, width: 888 },
+    sentence: { size: 42, step: 52, y: 578, lines: 3, width: 888 },
+    dial: { cx: 540, cy: 902, r: 172, inner: 96, min: 14, max: 54, stroke: 12, hour: 48, hourY: 908, label: 28, labelY: 942 },
+    hero: { size: 184, min: 120, width: 888, y: 1294 },
+    heroLabel: { size: 36, y: 1348, lines: 1, step: 44, width: 888 },
+    badge: { h: 68, top: 1384, text: 34, pad: 32, maxWidth: 888 },
+    stats: { xs: [96, 404, 712], width: 276, value: 50, valueMin: 38, valueY: 1520, label: 28, labelY: 1560, noBadgeShift: 84 },
+    footer: { y: 1624, command: 28, url: 26 },
   },
   wide: {
     margin: 64,
@@ -599,17 +611,20 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
     text(d.cx - d.r - gap, d.cy + mark * 0.36, "6p", { size: mark, weight: 600, fill: t.muted, anchor: "end" });
   }
 
+  // When a story card has no hourly dial (e.g. Cursor-only), pull the lower block up to avoid a blank middle void.
+  const noDialShift = format === "story" && !f.peak ? 220 : 0;
+
   // Hero number and its label.
   if (f.hero) {
     const size = fitSize(f.hero.value, L.hero.width, L.hero.size, L.hero.min, 800, 0) ?? L.hero.min;
-    text(P - size * 0.03, L.hero.y, f.hero.value, { size, weight: 800, fill: t.ink, spacing: -size * 0.03 });
+    text(P - size * 0.03, L.hero.y - noDialShift, f.hero.value, { size, weight: 800, fill: t.ink, spacing: -size * 0.03 });
     let label = f.hero.label;
     if (format === "square" && f.planShort && f.hero.kind === "dollars")
       label = `${f.atLeast ? "at least, at API prices" : "at API prices"}, ${f.planShort}`;
     const hl = L.heroLabel;
     const lines = wrapLines(label, hl.size, 600, hl.width, hl.lines) ??
       wrapLines(f.hero.label, hl.size, 600, hl.width, hl.lines) ?? [f.hero.label];
-    lines.forEach((l, i) => text(P, hl.y + i * hl.step, l, { size: hl.size, weight: 600, fill: t.muted }));
+    lines.forEach((l, i) => text(P, hl.y - noDialShift + i * hl.step, l, { size: hl.size, weight: 600, fill: t.muted }));
   }
 
   // Plan badge (story and wide).
@@ -621,9 +636,10 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
       if (!size) continue;
       const w = Math.ceil(shareTextWidth(s, size, 700) + 2 * b.pad);
       const x = b.centerX !== undefined ? b.centerX - w / 2 : P;
-      out.push(`<rect x="${num(x)}" y="${b.top}" width="${w}" height="${b.h}" rx="${b.h / 2}" fill="${t.pop}"/>`);
+      const top = b.top - noDialShift;
+      out.push(`<rect x="${num(x)}" y="${top}" width="${w}" height="${b.h}" rx="${b.h / 2}" fill="${t.pop}"/>`);
       // Baseline about 0.35em under the pill's middle centres Bricolage's cap height.
-      text(x + w / 2, b.top + b.h / 2 + size * 0.36, s, { size, weight: 700, fill: t.onPop, anchor: "middle" });
+      text(x + w / 2, top + b.h / 2 + size * 0.36, s, { size, weight: 700, fill: t.onPop, anchor: "middle" });
       badgeShown = true;
       break;
     }
@@ -632,7 +648,7 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
   // Stat row: each slot takes the next stat whose value and label fit its column.
   if (L.stats) {
     const s = L.stats;
-    const shift = badgeShown ? 0 : s.noBadgeShift;
+    const shift = (badgeShown ? 0 : s.noBadgeShift) + noDialShift;
     const queue = [...f.stats];
     for (const x of s.xs) {
       const colW = s.width - 24;

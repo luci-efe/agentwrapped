@@ -74,8 +74,9 @@ test("the npm name lives in one place: core's PACKAGE_NAME matches the CLI packa
   const { PACKAGE_NAME, COMMAND, RUN } = await import("../src/name");
   const pkg = await Bun.file(new URL("../../cli/package.json", import.meta.url)).json();
   expect(pkg.name).toBe(PACKAGE_NAME);
-  expect(Object.keys(pkg.bin)).toEqual([COMMAND]);
-  expect(RUN).toBe(`bunx ${PACKAGE_NAME}`);
+  expect(pkg.private).not.toBe(true);
+  expect(Object.keys(pkg.bin).sort()).toEqual([PACKAGE_NAME, COMMAND].sort());
+  expect(RUN).toBe(`npx ${PACKAGE_NAME}`);
 });
 
 test("validateReport rejects partial reports that would draw NaN or undefined", () => {
