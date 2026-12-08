@@ -1,0 +1,19 @@
+/*
+ * agentwrapped: loud, funny, screenshot-first. DESIGN.md "Products".
+ * Signature move: the year card is a poster, one huge number set in Bricolage at 800.
+ * Use: import after tokens.css, then <html data-product="agentwrapped" class="dark">.
+ */
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/geist-mono";
+
+[data-product="agentwrapped"] {
+  --font-sans-family: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display-family: var(--font-sans-family);
+  --font-mono-family: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --tint-h: 10;
+  --brand: oklch(0.55 0.22 10); /* hot raspberry */
+  --brand-foreground: oklch(0.99 0.005 10);
+  --brand-dark: oklch(0.7 0.2 10);
+  --brand-dark-foreground: oklch(0.16 0.04 10);
+  --radius: 1rem;
+}

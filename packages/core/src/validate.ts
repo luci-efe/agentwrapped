@@ -15,6 +15,16 @@ export function validateReport(input: unknown): { ok: true; report: WrappedRepor
   if (!Array.isArray(r.cutList) || !Array.isArray(r.models) || !Array.isArray(r.roast) || !Array.isArray(r.agents))
     return { ok: false, error: "The report is missing its cut list, models or roast." };
   if (!r.busiest || !r.streak) return { ok: false, error: "The report is missing its highlights." };
+  const str = (v: unknown) => typeof v === "string";
+  const lineOk = (c: unknown) => {
+    const l = c as Record<string, unknown> | null;
+    return !!l && str(l.id) && str(l.title) && str(l.headline) && str(l.action) && (l.dollars === null || num(l.dollars));
+  };
+  if (!r.cutList.every(lineOk) || (r.cutListAll !== undefined && !(Array.isArray(r.cutListAll) && r.cutListAll.every(lineOk))))
+    return { ok: false, error: "A cut list line is malformed." };
+  if (!r.roast.every(str)) return { ok: false, error: "The roast is malformed." };
+  if (r.topPrompt != null && !(str(r.topPrompt.text) && num(r.topPrompt.count)))
+    return { ok: false, error: "The top prompt is malformed." };
   return {
     ok: true,
     report: { ...r, cutListAll: r.cutListAll ?? r.cutList, notes: r.notes ?? [], unknownModels: r.unknownModels ?? [] } as WrappedReport,

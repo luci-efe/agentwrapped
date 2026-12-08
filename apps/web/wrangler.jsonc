@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Build only: nobody runs `wrangler deploy` without Fernando's OK. No observability: the site collects nothing.
+  "name": "agentwrapped-web",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@tanstack/react-start/server-entry",
+  "observability": { "enabled": false }
+}

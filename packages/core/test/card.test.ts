@@ -61,3 +61,11 @@ test("watch: finds the newest main session and prices the next message", () => {
   expect(cold.warm).toBe(false);
   expect(cold.nextCost).toBeCloseTo(100_000 * 3.75e-6, 6);
 });
+
+test("validateReport rejects malformed cut lines and roast", () => {
+  const base = JSON.parse(JSON.stringify(demoReport(2026)));
+  expect(validateReport({ ...base, cutList: [{ id: "x" }] }).ok).toBe(false);
+  expect(validateReport({ ...base, roast: [{}] }).ok).toBe(false);
+  expect(validateReport({ ...base, topPrompt: { text: 1, count: 2 } }).ok).toBe(false);
+  expect(validateReport(base).ok).toBe(true);
+});
