@@ -66,3 +66,23 @@ test("an empty file and a file of only blank lines yield nothing", () => {
     expect(rows).toEqual([]);
   }
 });
+
+test("walk follows symlinked folders once and survives a link loop", () => {
+  const { mkdirSync, symlinkSync } = require("node:fs");
+  const { walk } = require("../src/sources/fsutil");
+  const dir = tempHome();
+  write(join(dir, "real", "a", "SKILL.md"), "x");
+  mkdirSync(join(dir, "skills"));
+  symlinkSync(join(dir, "real", "a"), join(dir, "skills", "a")); // symlinked skill folder
+  symlinkSync(join(dir, "skills"), join(dir, "skills", "loop")); // loop back to itself
+  symlinkSync(join(dir, "nowhere"), join(dir, "skills", "broken")); // broken link
+  expect(walk(join(dir, "skills"), (n: string) => n === "SKILL.md").length).toBe(1);
+});
+
+test("an empty CODEX_HOME counts as unset", () => {
+  const { codexDirs } = require("../src/sources/codex");
+  const home = tempHome();
+  write(join(home, ".codex", "sessions", "x.jsonl"), "");
+  expect(codexDirs({ home, env: { CODEX_HOME: "" } })).toEqual([join(home, ".codex", "sessions")]);
+  expect(codexDirs({ home, env: { CODEX_HOME: " , " } })).toEqual([join(home, ".codex", "sessions")]);
+});

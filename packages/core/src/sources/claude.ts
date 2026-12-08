@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { cleanPrompt } from "../prompts";
 import type { Dataset, Turn } from "../types";
-import { eachJsonLine, mtime, parseTs, readLogText, walk } from "./fsutil";
+import { eachLogLine, mtime, parseTs, walk } from "./fsutil";
 
 export interface ScanOptions {
   home: string;
@@ -66,109 +66,108 @@ export function scanClaude(ds: Dataset, opts: ScanOptions): void {
 
   for (const [fi, file] of files.entries()) {
     opts.onProgress?.("claude", fi, files.length);
-    let text: string;
-    try {
-      text = readLogText(file);
-    } catch {
-      continue;
-    }
     const subagentFile = file.includes(`${"/"}subagents${"/"}`);
-    eachJsonLine(text, null, (o) => {
-      const ts = parseTs(o.timestamp);
-      const sessionId: string = o.sessionId ?? basename(file, ".jsonl");
-      if (ts) {
-        const key = `claude:${sessionId}`;
-        const s = sessions.get(key) ?? { subagent: subagentFile, times: [] };
-        if (!o.isSidechain) s.subagent = false;
-        s.times.push(ts);
-        sessions.set(key, s);
-      }
-      const msg = o.message;
-      if (o.type === "assistant" && msg?.usage && msg.model && msg.model !== "<synthetic>" && !o.isApiErrorMessage) {
-        const u = usageOf(msg.usage);
-        const content: any[] = Array.isArray(msg.content) ? msg.content : [];
-        const key = msg.id ? `${msg.id}:${o.requestId ?? ""}` : `${sessionId}:${o.timestamp}:${o.uuid}`;
-        const ttl = o.promptCacheRequested === "1h" || u.cacheWrite1h > 0 ? "1h" : o.promptCacheRequested === "5m" ? "5m" : undefined;
-        const t: Turn = {
-          agent: "claude",
-          sessionId,
-          thread: o.agentId ?? (o.isSidechain ? "side" : "main"),
-          ts,
-          model: msg.model,
-          ...u,
-          sidechain: !!o.isSidechain,
-          ttl,
-          toolCalls: content.filter((c) => c?.type === "tool_use").length,
-        };
-        const prev = turns.get(key);
-        // Responses are split over several lines and copied into several transcripts: keep the best copy.
-        if (
-          !prev ||
-          (prev.sidechain && !t.sidechain) ||
-          (prev.sidechain === t.sidechain &&
-            t.input + t.output + t.cacheRead + t.cacheWrite5m + t.cacheWrite1h >
-              prev.input + prev.output + prev.cacheRead + prev.cacheWrite5m + prev.cacheWrite1h)
-        ) {
-          t.toolCalls = Math.max(t.toolCalls, prev?.toolCalls ?? 0);
-          turns.set(key, t);
-        } else if (prev) prev.toolCalls = Math.max(prev.toolCalls, t.toolCalls);
-        for (const c of content) {
-          if (c?.type !== "tool_use" || !c.id || seenTools.has(c.id)) continue;
-          seenTools.add(c.id);
-          const name = String(c.name ?? "");
-          const skill = name === "Skill" && typeof c.input?.skill === "string" ? c.input.skill : undefined;
-          ds.tools.push({ agent: "claude", sessionId, ts, name, skill });
-          if (POLL_TOOLS.has(name)) {
-            const target = c.input?.task_id ?? c.input?.agentId ?? c.input?.bash_id ?? c.input?.shell_id;
-            if (typeof target === "string") {
-              pollTarget.set(c.id, target);
-              if (doneTargets.has(target)) ds.polls.push({ agent: "claude", sessionId, ts });
+    try {
+      eachLogLine(file, null, 0, (o) => {
+        const ts = parseTs(o.timestamp);
+        const sessionId: string = o.sessionId ?? basename(file, ".jsonl");
+        if (ts) {
+          const key = `claude:${sessionId}`;
+          const s = sessions.get(key) ?? { subagent: subagentFile, times: [] };
+          if (!o.isSidechain) s.subagent = false;
+          s.times.push(ts);
+          sessions.set(key, s);
+        }
+        const msg = o.message;
+        if (o.type === "assistant" && msg?.usage && msg.model && msg.model !== "<synthetic>" && !o.isApiErrorMessage) {
+          const u = usageOf(msg.usage);
+          const content: any[] = Array.isArray(msg.content) ? msg.content : [];
+          const key = msg.id ? `${msg.id}:${o.requestId ?? ""}` : `${sessionId}:${o.timestamp}:${o.uuid}`;
+          const ttl = o.promptCacheRequested === "1h" || u.cacheWrite1h > 0 ? "1h" : o.promptCacheRequested === "5m" ? "5m" : undefined;
+          const t: Turn = {
+            agent: "claude",
+            sessionId,
+            thread: o.agentId ?? (o.isSidechain ? "side" : "main"),
+            ts,
+            model: msg.model,
+            ...u,
+            sidechain: !!o.isSidechain,
+            ttl,
+            toolCalls: content.filter((c) => c?.type === "tool_use").length,
+          };
+          const prev = turns.get(key);
+          // Responses are split over several lines and copied into several transcripts: keep the best copy.
+          if (
+            !prev ||
+            (prev.sidechain && !t.sidechain) ||
+            (prev.sidechain === t.sidechain &&
+              t.input + t.output + t.cacheRead + t.cacheWrite5m + t.cacheWrite1h >
+                prev.input + prev.output + prev.cacheRead + prev.cacheWrite5m + prev.cacheWrite1h)
+          ) {
+            t.toolCalls = Math.max(t.toolCalls, prev?.toolCalls ?? 0);
+            turns.set(key, t);
+          } else if (prev) prev.toolCalls = Math.max(prev.toolCalls, t.toolCalls);
+          for (const c of content) {
+            if (c?.type !== "tool_use" || !c.id || seenTools.has(c.id)) continue;
+            seenTools.add(c.id);
+            const name = String(c.name ?? "");
+            const skill = name === "Skill" && typeof c.input?.skill === "string" ? c.input.skill : undefined;
+            ds.tools.push({ agent: "claude", sessionId, ts, name, skill });
+            if (POLL_TOOLS.has(name)) {
+              const target = c.input?.task_id ?? c.input?.agentId ?? c.input?.bash_id ?? c.input?.shell_id;
+              if (typeof target === "string") {
+                pollTarget.set(c.id, target);
+                if (doneTargets.has(target)) ds.polls.push({ agent: "claude", sessionId, ts });
+              }
             }
           }
+          return;
         }
-        return;
-      }
-      if (o.type === "user" && msg) {
-        const content = msg.content;
-        if (Array.isArray(content)) {
-          for (const c of content) {
-            if (c?.type !== "tool_result") continue;
-            const target = pollTarget.get(c.tool_use_id);
-            const status = o.toolUseResult?.status ?? o.toolUseResult?.task?.status;
-            if (target && typeof status === "string" && DONE.has(status)) doneTargets.add(target);
+        if (o.type === "user" && msg) {
+          const content = msg.content;
+          if (Array.isArray(content)) {
+            for (const c of content) {
+              if (c?.type !== "tool_result") continue;
+              const target = pollTarget.get(c.tool_use_id);
+              const status = o.toolUseResult?.status ?? o.toolUseResult?.task?.status;
+              if (target && typeof status === "string" && DONE.has(status)) doneTargets.add(target);
+            }
+          }
+          if (o.isSidechain || o.isMeta || o.promptSource === "system") return;
+          let raw = "";
+          if (typeof content === "string") raw = content;
+          else if (Array.isArray(content) && content.every((c: any) => c?.type === "text" || c?.type === "image"))
+            raw = content
+              .filter((c: any) => c.type === "text")
+              .map((c: any) => c.text)
+              .join("\n");
+          const text = cleanPrompt(raw);
+          const pkey = o.uuid ?? `${sessionId}:${o.timestamp}`;
+          if (text && ts && !seenPrompts.has(pkey)) {
+            seenPrompts.add(pkey);
+            ds.prompts.push({ agent: "claude", sessionId, ts, text });
+          }
+          return;
+        }
+        if (o.type === "attachment" && o.attachment) {
+          const a = o.attachment;
+          if (a.type === "skill_listing") {
+            if (typeof a.content === "string") {
+              const names = Array.isArray(a.names) ? a.names.filter((x: unknown): x is string => typeof x === "string") : undefined;
+              ds.listings.push({ agent: "claude", sessionId, ts, chars: a.content.length, kind: "skills", names });
+            }
+          } else if (a.type === "deferred_tools_record" && Array.isArray(a.entries)) {
+            let chars = 0;
+            for (const e of a.entries)
+              chars +=
+                (e?.name?.length ?? 0) + (e?.description?.length ?? 0) + (e?.input_schema ? JSON.stringify(e.input_schema).length : 0);
+            ds.listings.push({ agent: "claude", sessionId, chars, kind: "tools" });
           }
         }
-        if (o.isSidechain || o.isMeta || o.promptSource === "system") return;
-        let raw = "";
-        if (typeof content === "string") raw = content;
-        else if (Array.isArray(content) && content.every((c: any) => c?.type === "text" || c?.type === "image"))
-          raw = content
-            .filter((c: any) => c.type === "text")
-            .map((c: any) => c.text)
-            .join("\n");
-        const text = cleanPrompt(raw);
-        const pkey = o.uuid ?? `${sessionId}:${o.timestamp}`;
-        if (text && ts && !seenPrompts.has(pkey)) {
-          seenPrompts.add(pkey);
-          ds.prompts.push({ agent: "claude", sessionId, ts, text });
-        }
-        return;
-      }
-      if (o.type === "attachment" && o.attachment) {
-        const a = o.attachment;
-        if (a.type === "skill_listing") {
-          if (typeof a.content === "string") {
-            const names = Array.isArray(a.names) ? a.names.filter((x: unknown): x is string => typeof x === "string") : undefined;
-            ds.listings.push({ agent: "claude", sessionId, ts, chars: a.content.length, kind: "skills", names });
-          }
-        } else if (a.type === "deferred_tools_record" && Array.isArray(a.entries)) {
-          let chars = 0;
-          for (const e of a.entries)
-            chars += (e?.name?.length ?? 0) + (e?.description?.length ?? 0) + (e?.input_schema ? JSON.stringify(e.input_schema).length : 0);
-          ds.listings.push({ agent: "claude", sessionId, chars, kind: "tools" });
-        }
-      }
-    });
+      });
+    } catch {
+      // unreadable file: skip it
+    }
   }
   ds.turns.push(...turns.values());
   for (const [id, s] of sessions) ds.sessions.push({ agent: "claude", id: id.slice(7), subagent: s.subagent, times: s.times });

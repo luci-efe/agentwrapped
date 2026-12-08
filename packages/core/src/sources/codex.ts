@@ -6,9 +6,11 @@ import type { ScanOptions } from "./claude";
 import { canReadZstd, eachLogLine, mtime, parseTs, walk } from "./fsutil";
 
 export function codexDirs({ home, env = {} }: ScanOptions): string[] {
-  const roots = env.CODEX_HOME?.split(",")
+  const set = (env.CODEX_HOME ?? "")
+    .split(",")
     .map((d) => d.trim())
-    .filter(Boolean) ?? [join(home, ".codex")];
+    .filter(Boolean);
+  const roots = set.length ? set : [join(home, ".codex")]; // an empty CODEX_HOME counts as unset
   return roots.flatMap((r) => [join(r, "sessions"), join(r, "archived_sessions")]).filter(existsSync);
 }
 

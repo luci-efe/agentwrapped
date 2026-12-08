@@ -57,12 +57,14 @@ async function main() {
   const env = process.env as Record<string, string | undefined>;
   const home = env.AGENTWRAPPED_HOME || homedir();
   const s = styles(!values["no-color"] && colorOn(values.json ? process.stderr : process.stdout));
-  // First line, always: the privacy promise. With --json it goes to stderr so stdout stays valid JSON.
-  (values.json ? console.error : console.log)(s.muted(PRIVACY_LINE));
-
   const cmd = positionals[0];
-  if (cmd === "watch") return runWatch({ home, env, once: !!values.once, s });
-  if (cmd && cmd !== "wrap") throw new UsageError(`Unknown command "${cmd}". Try --help.`);
+  if (cmd && cmd !== "wrap" && cmd !== "watch") throw new UsageError(`Unknown command "${cmd}". Try --help.`);
+  // The privacy promise comes first, once the input is valid. With --json it goes to stderr so stdout stays valid JSON.
+  const promise = () => (values.json ? console.error : console.log)(s.muted(PRIVACY_LINE));
+  if (cmd === "watch") {
+    promise();
+    return runWatch({ home, env, once: !!values.once, s });
+  }
 
   const agents = values.agent !== undefined ? values.agent.split(",").map((a) => a.trim().toLowerCase()) : [...AGENTS];
   const bad = agents.filter((a) => !(AGENTS as readonly string[]).includes(a));
@@ -79,9 +81,13 @@ async function main() {
     }
   }
 
+  promise();
   let report: ReturnType<typeof analyze>;
   if (values.demo) {
     report = demoReport(year ?? new Date().getFullYear());
+    if (values.redact && report.topPrompt) report = { ...report, topPrompt: { ...report.topPrompt, text: "[hidden]" } };
+    if (values.agent !== undefined || yearArg === "all")
+      console.error(s.muted("  --demo uses one fixed sample year; --agent and --year all don't change it."));
   } else {
     const progress = makeProgress();
     const since = year === null ? undefined : new Date(year, 0, 1).getTime() - 86_400_000 * 2;
@@ -147,7 +153,11 @@ function openFile(file: string) {
 
 main().catch((e) => {
   if (e instanceof UsageError || (e?.code ?? "").startsWith("ERR_PARSE_ARGS_")) {
-    console.error(`agentwrapped: ${e.message}`);
+    let msg = String(e.message)
+      .replace(/\. To specify a positional argument.*$/s, "")
+      .trim();
+    if (!msg.includes("--help")) msg = `${msg.replace(/\.$/, "")}. Try --help.`;
+    console.error(`agentwrapped: ${msg}`);
     process.exit(2);
   }
   console.error(`agentwrapped: something went wrong. ${e?.message ?? e}`);

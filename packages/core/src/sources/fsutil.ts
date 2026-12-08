@@ -1,9 +1,17 @@
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as zlib from "node:zlib";
 
-export function walk(dir: string, match: (name: string) => boolean, out: string[] = []): string[] {
+/** Lists matching files under dir. Follows symlinks, visiting each real directory once (no loops). */
+export function walk(dir: string, match: (name: string) => boolean, out: string[] = [], seen = new Set<string>()): string[] {
   if (!existsSync(dir)) return out;
+  try {
+    const real = realpathSync(dir);
+    if (seen.has(real)) return out;
+    seen.add(real);
+  } catch {
+    return out;
+  }
   let entries: import("node:fs").Dirent[];
   try {
     entries = readdirSync(dir, { withFileTypes: true });
@@ -12,8 +20,19 @@ export function walk(dir: string, match: (name: string) => boolean, out: string[
   }
   for (const e of entries) {
     const p = join(dir, e.name);
-    if (e.isDirectory()) walk(p, match, out);
-    else if (e.isFile() && match(e.name)) out.push(p);
+    let isDir = e.isDirectory();
+    let isFile = e.isFile();
+    if (e.isSymbolicLink()) {
+      try {
+        const st = statSync(p);
+        isDir = st.isDirectory();
+        isFile = st.isFile();
+      } catch {
+        continue; // broken link
+      }
+    }
+    if (isDir) walk(p, match, out, seen);
+    else if (isFile && match(e.name)) out.push(p);
   }
   return out;
 }
@@ -67,9 +86,10 @@ function* logChunks(path: string): Generator<Buffer> {
  * Streams a JSONL log file and calls fn for each line whose first `head` bytes contain a needle.
  * Lines are never decoded unless they match, so huge tool outputs cost almost nothing. Read-only.
  */
-export function eachLogLine(path: string, needles: string[], head: number, fn: (o: any) => void): void {
-  const keys = needles.map((k) => Buffer.from(k));
+export function eachLogLine(path: string, needles: string[] | null, head: number, fn: (o: any) => void): void {
+  const keys = (needles ?? []).map((k) => Buffer.from(k));
   const hit = (b: Buffer) => {
+    if (!needles) return true;
     const h = b.length > head ? b.subarray(0, head) : b;
     return keys.some((k) => h.includes(k));
   };
