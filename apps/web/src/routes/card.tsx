@@ -7,7 +7,7 @@ import {
   type WrappedReport,
 } from "@agentwrapped/core/browser"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { FileJsonIcon, RotateCcwIcon, UploadIcon } from "lucide-react"
+import { FileJsonIcon, PlayIcon, RotateCcwIcon, UploadIcon } from "lucide-react"
 import { type DragEvent, useEffect, useId, useRef, useState } from "react"
 import { CodeBlock } from "@/components/code-block"
 import { ErrorState } from "@/components/states"
@@ -347,6 +347,19 @@ function Result({
         </div>
         <aside className="grid content-start gap-4 md:sticky md:top-24">
           <DownloadCardButton report={report} size={size} className="w-full" />
+          <Link
+            to="/story"
+            search={source.startsWith("Demo") ? { demo: true } : {}}
+            onClick={() => {
+              try {
+                sessionStorage.setItem("agentwrapped:report", JSON.stringify(report))
+              } catch {}
+            }}
+            className={buttonVariants({ variant: "outline", size: "lg", className: "w-full" })}
+          >
+            <PlayIcon data-icon="inline-start" aria-hidden />
+            Watch your year
+          </Link>
           <p className="text-sm text-muted-foreground">
             From {source}. Exported in this tab; nothing was uploaded.
           </p>

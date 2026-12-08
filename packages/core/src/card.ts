@@ -143,6 +143,9 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
     const chars = Math.floor(maxWidth / (size * glyph));
     return { size, s: s.length > chars ? `${s.slice(0, chars - 1).trimEnd()}…` : s };
   };
+  // Flat accent disc at low opacity. Worst case, muted text over it stays near 6:1 (ink near 13:1).
+  const disc = (cx: number, cy: number, r: number) =>
+    out.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.accent}" fill-opacity="0.18"/>`);
   const roastText = f.roast.replace(/(\d) (?=\S)/g, "$1\u00a0");
   const hourBars = (x: number, y: number, w: number, h: number) => {
     const max = Math.max(1, ...f.hours);
@@ -160,14 +163,18 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
   if (size === "portrait") {
     // Layout from the design review (QW Diseño, 2026-12-08): one number, one roast line, three facts.
     const P = 80;
+    // Identity mark: one flat accent disc off the top-right corner, behind the number. No gradients.
+    disc(W - 40, 40, 440);
     text(P, 120, f.title, { size: 30, weight: 700 });
     label(W - P, 120, f.agents, 26, "end");
     line(P, 156, W - P, 156);
     label(P, 236, "Estimated spend at API prices", 26);
-    text(P - 8, 470, f.cost, { size: fit(f.cost, W - 2 * P, 260), weight: 800, spacing: -9, tabular: true });
-    text(P, 548, f.subline, { size: 32, fill: t.muted });
+    // Baseline 456 keeps the comma's descender (~0.2em) clear of the sub-line at 556.
+    text(P - 8, 456, f.cost, { size: fit(f.cost, W - 2 * P, 260), weight: 800, spacing: -9, tabular: true });
+    text(P, 556, f.subline, { size: 32, fill: t.muted });
     const roast = wrap(roastText, 52, W - 2 * P, 4, 0.54);
-    text(P - 40, 668, "\u201c", { size: 104, weight: 800, fill: t.accent });
+    // The quote mark hangs in the margin: its right edge stops short of the text column.
+    text(P - 10, 686, "\u201c", { size: 96, weight: 800, fill: t.accent, anchor: "end" });
     roast.forEach((l, i) => text(P, 660 + i * 62, l, { size: 52, weight: 600 }));
     hourBars(P, 880, W - 2 * P, 64);
     const stats = ["Busiest hour", "Streak", "Top model"].map((n) => f.stats.find((x) => x.label === n)).filter((x) => x !== undefined);
@@ -179,28 +186,32 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
       text(x, 1046, v.s, { size: v.size, weight: 700 });
     });
     line(P, 1086, W - P, 1086);
-    label(P, 1136, "The cut list", 26);
-    const cuts = f.cuts.slice(0, 3);
-    if (!cuts.length) text(P, 1194, "Nothing worth cutting. Suspicious.", { size: 32, fill: t.muted });
-    cuts.forEach((c, i) => {
-      const x = P + i * colW;
-      text(x, 1194, c.dollars, { size: 52, weight: 800, tabular: true });
-      const ti = fitText(c.title, colW - 24, 28, 26);
-      text(x, 1232, ti.s, { size: ti.size, fill: t.muted });
-    });
-    text(P, 1298, RUN, { size: 24, font: "mono", fill: t.muted });
-    label(W - P, 1298, "Made offline. Nothing left this machine.", 24, "end");
+    // Only the biggest cut: one line a feed reader can take in.
+    label(P, 1134, "Biggest cut", 26);
+    const cut = f.cuts[0];
+    if (!cut) text(P, 1194, "Nothing worth cutting. Suspicious.", { size: 32, fill: t.muted });
+    else {
+      text(P, 1196, cut.dollars, { size: 52, weight: 800, tabular: true });
+      // Bricolage 800 digits run about 0.6em; leave a 28px gap before the title.
+      const tx = P + Math.ceil(cut.dollars.length * 52 * 0.6) + 28;
+      const ti = fitText(cut.title, W - P - tx, 28, 26);
+      text(tx, 1196, ti.s, { size: ti.size, fill: t.muted });
+    }
+    // Footer baseline 1276 leaves 74px under the text.
+    text(P, 1276, RUN, { size: 24, font: "mono", fill: t.muted });
+    label(W - P, 1276, "Made offline. Nothing left this machine.", 24, "end");
   } else {
     const P = 60;
+    disc(W - 20, 20, 300);
     text(P, 84, f.title, { size: 30, weight: 700 });
     label(W - P, 84, f.agents, 22, "end");
     line(P, 112, W - P, 112);
     label(P, 162, "Estimated spend at API prices", 22);
-    text(P - 5, 290, f.cost, { size: fit(f.cost, 600, 156), weight: 800, spacing: -5, tabular: true });
-    text(P, 332, f.subline, { size: 22, fill: t.muted });
+    text(P - 5, 284, f.cost, { size: fit(f.cost, 600, 156), weight: 800, spacing: -5, tabular: true });
+    text(P, 342, f.subline, { size: 22, fill: t.muted });
     const roast = wrap(roastText, 30, 580, 4, 0.5);
-    text(P - 28, 422, "\u201c", { size: 64, weight: 800, fill: t.accent });
-    roast.forEach((l, i) => text(P, 404 + i * 40, l, { size: 30, weight: 600 }));
+    text(P - 6, 434, "\u201c", { size: 60, weight: 800, fill: t.accent, anchor: "end" });
+    roast.forEach((l, i) => text(P, 414 + i * 40, l, { size: 30, weight: 600 }));
     const rx = 720;
     label(rx, 162, "The cut list", 22);
     const cuts = f.cuts.slice(0, 4);
