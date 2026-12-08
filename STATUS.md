@@ -7,8 +7,10 @@ Updated 2026-12-08.
 - **Agents:** Claude Code, Codex, Cursor, Gemini CLI, OpenCode. Aider and Copilot CLI are not supported yet: no real files here and format not verified.
 - **OpenCode** (new): reads `opencode.db` read-only. On this Mac 5,977 turns, 31.6M input, 5.26M output, 1.19B cache read, 467 sessions; every number matches a separate raw SQL count. Our pricing gives $1,483; OpenCode's own recorded cost is $1,355.
 - **Gemini CLI** (new): fields from the real session file plus the installed CLI's chat recorder. The only real file here has no token rows, so token mapping is tested on synthetic data only. No Gemini prices yet, so cost shows $0.
-- **Codex streaming:** files are read 1 MB at a time and only the first 512 bytes of each line are checked before decoding. Codex-only run on real logs: CPU 47 s to 26 s, peak memory 792 MB to 380 MB (wall time not comparable: other scans ran at the same time). Test proves the new reader returns the same rows as the old one, including huge, truncated and malformed lines. Real-log output hash compare old vs new still running at the commit.
-- **Claude Code cross-check:** an independent raw count gives 8,987 unique responses, 2.142B tokens; not yet compared with the report total.
+- **Codex streaming:** files are read 1 MB at a time and only the first 512 bytes of each line are checked before decoding. Codex-only run on real logs: CPU 47 s to 26 s, peak memory 792 MB to 380 MB (wall time not comparable: other scans ran at the same time). Test proves the new reader returns the same rows as the old one, including huge, truncated and malformed lines. On the real logs, the old and new CLI give byte-identical `--agent codex --json` output (generatedAt removed).
+- **Cross-checks on real logs:** Codex report 19,542,332,394 tokens vs independent raw count 19,542,618,630 (0.0015% apart, forked-thread replays deduped). Claude Code report 9,002 turns vs 8,987 unique raw responses; token totals not compared yet.
+- **Combined card on real logs (`--year all`):** $7,901, 126,996 turns, 569 sessions, 23.05B tokens. Split: Claude Code 9,002 turns / $961, Codex 112,017 / $5,457, OpenCode 5,977 / $1,483, Gemini CLI 1 session, Cursor 0.
+- **Still open (QA round 2):** stream .zst instead of whole-file decompress (512 MiB string limit), filter Claude lines before parsing, follow symlinks in walk() safely, treat CODEX_HOME="" as unset, CLI items #7-#9, Gemini prompts in logs.json and Antigravity, Pi, Zed, Copilot formats.
 - **Tests:** 46 pass (was 36).
 
 ## Verified
