@@ -20,7 +20,11 @@ export function SiteHeader() {
           <ul className="flex items-center gap-1">
             {site.nav.map((item) => (
               <li key={item.to}>
-                <Link to={item.to} className={linkClass} activeOptions={{ exact: true, includeSearch: false }}>
+                <Link
+                  to={item.to}
+                  className={linkClass}
+                  activeOptions={{ exact: true, includeSearch: false }}
+                >
                   {item.label}
                 </Link>
               </li>
@@ -36,7 +40,11 @@ export function SiteHeader() {
         <ul className="container-page flex gap-1 overflow-x-auto py-1 [scrollbar-width:none]">
           {site.nav.map((item) => (
             <li key={item.to} className="shrink-0">
-              <Link to={item.to} className={linkClass} activeOptions={{ exact: true, includeSearch: false }}>
+              <Link
+                to={item.to}
+                className={linkClass}
+                activeOptions={{ exact: true, includeSearch: false }}
+              >
                 {item.label}
               </Link>
             </li>

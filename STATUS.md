@@ -4,8 +4,8 @@ Updated 2026-12-08.
 
 ## Verified
 
-- **Tests:** `bun test packages` passes, 35 tests (core 26, cli 9). `bun test` in `apps/web` passes (contrast check). Fixtures are synthetic.
-- **Typecheck and lint:** `bun run typecheck` and `bun run lint` are clean. In `apps/web`, `bunx biome check .` is clean too. Root `overrides` pins `@types/node` to ^22 so the CLI and the web app load one copy.
+- **Tests:** `bun test` at the repo root passes all 36 tests (core 26, CLI 9, web 1). Fixtures are synthetic.
+- **Typecheck and lint:** `bun run typecheck` and `bun run lint` pass at the root and in `apps/web`. Biome still reports advisory notices. Root `overrides` pins `@types/node` to ^22 so the CLI and the web app load one copy.
 - **CLI on fixtures:** with `AGENTWRAPPED_HOME` set to the synthetic home from `packages/cli/test/fixture.ts`, `node packages/cli/dist/cli.js --year all` prints $3.29, 42 turns, 2 sessions. `--demo` prints the $1,707 demo year.
 - **CLI on this Mac's real logs:** runs. Only totals were reported.
   - Claude Code + Codex: $6,359, 119,540 turns, 497 sessions, 21.5B tokens.
@@ -14,7 +14,11 @@ Updated 2026-12-08.
 - **`watch --once` on real logs:** shows the model, context size, cache TTL, warm or cold, and the next-message cost.
 - **`--open` HTML card:** renders in a browser with no network requests (CSP `default-src 'none'`). Both PNG exports produce blobs of the right size.
 - **Web app:** `bun run build` (vite build + tsc) passes, and `bun run preview` serves `/` and `/card` on workerd locally.
+- **Workers:** `WRANGLER_SEND_METRICS=false bun run check:worker` in `apps/web` completed the dry run. The bundle was 335.79 KiB gzip.
 - **Web, checked in the browser:**
+  - The landing page lists the supported local log formats and Cursor’s limits directly, replacing the private documentation link.
+  - Light theme was reviewed on the landing page and populated card at 1280px. `bun run contrast` passes in both themes. Screenshots are in `out/release-qa/`.
+  - A synthetic JSON file from disk rendered a card through the browser’s drop handler using simulated `dragover` and `drop` events. A native Finder drag still needs a separate check.
   - `/card` error state works for invalid JSON and for valid JSON with the wrong shape.
   - Demo export downloads `agentwrapped-2026-1080x1350.png` (1080×1350) and `agentwrapped-2026-1200x630.png` (1200×630), checked by decoding the blobs.
   - Portrait/landscape tabs sync to the URL.
@@ -46,15 +50,12 @@ Deferred (small, not blocking):
 - `/card?demo=true` shows the empty state for a frame before hydrating.
 - `--open` HTML: no feedback after download, object URL not revoked.
 - Landing spacing and layout polish from the design review (section padding, hero column order on 390, one cut-list layout, Web Share button).
-- The LOG_FORMATS link on the landing page points to `main` on a private repo.
 
 ## Implemented, not verified
 
-- `wrangler deploy --dry-run` (`bun run check:worker` in apps/web) was never run. Deploy is out of scope.
 - Windows and Linux paths (`%APPDATA%`, XDG) are coded but untested.
 - No screenshot of the error and loading states. The error state was checked in the browser only.
-- Light theme is not reviewed. The product is dark-first.
-- Drag and drop of a real file was not exercised; paste and the demo path were.
+- Mobile light theme was not visually reviewed in this follow-up.
 
 ## Can't be measured from local logs
 
