@@ -1,9 +1,9 @@
 import { demoReport, PRICING_SOURCE, RUN, usd } from "@agentwrapped/core/browser"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ArrowRightIcon } from "lucide-react"
+import { ArrowRightIcon, PlayIcon } from "lucide-react"
 import { CodeBlock } from "@/components/code-block"
 import { buttonVariants } from "@/components/ui/button"
-import { CardPoster, DownloadCardButton } from "@/components/wrapped/card-poster"
+import { CardPoster } from "@/components/wrapped/card-poster"
 import { CUT_LINES } from "@/components/wrapped/cut-list"
 import { site } from "@/site"
 
@@ -44,9 +44,14 @@ function Home() {
               Make your card
               <ArrowRightIcon data-icon="inline-end" aria-hidden />
             </Link>
-            <a href="#cut-list" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              What the cut list checks
-            </a>
+            <Link
+              to="/story"
+              search={{ demo: true }}
+              className={buttonVariants({ size: "lg", variant: "outline" })}
+            >
+              <PlayIcon data-icon="inline-start" aria-hidden />
+              Watch the demo year
+            </Link>
           </div>
           <p className="text-sm text-muted-foreground">
             Runs with <code>bunx</code> or <code>npx</code>. Nothing leaves your machine: no network
@@ -60,7 +65,9 @@ function Home() {
           />
           <figcaption className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground">Demo card, synthetic data.</span>
-            <DownloadCardButton report={demo} size="portrait" variant="outline" />
+            <a href="#cut-list" className="text-sm font-medium underline underline-offset-4">
+              What the cut list checks
+            </a>
           </figcaption>
         </figure>
       </section>

@@ -1,4 +1,11 @@
-import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router"
+import {
+  createRootRoute,
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  useRouterState,
+} from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
@@ -54,6 +61,8 @@ function NotFound() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
+  // The story is full screen: no site chrome behind it, so screen readers do not reach it either.
+  const story = useRouterState({ select: (s) => s.location.pathname === "/story" })
   return (
     <html lang="en" data-product="agentwrapped" className="dark" suppressHydrationWarning>
       <head>
@@ -69,11 +78,11 @@ function RootDocument({ children }: { children: ReactNode }) {
               Skip to content
             </a>
             <div className="flex min-h-dvh flex-col">
-              <SiteHeader />
+              {story ? null : <SiteHeader />}
               <main id="main" tabIndex={-1} className="flex-1 outline-none">
                 {children}
               </main>
-              <SiteFooter />
+              {story ? null : <SiteFooter />}
             </div>
             <Toaster position="bottom-center" />
           </TooltipProvider>
