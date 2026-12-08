@@ -64,7 +64,7 @@ export function CutListView({ lines }: { lines: CutLine[] }) {
             data-numeric
             className={
               c.measurable && c.dollars
-                ? "font-mono text-2xl font-semibold text-primary"
+                ? "font-sans text-2xl font-bold tabular-nums text-foreground"
                 : "font-mono text-sm text-muted-foreground"
             }
           >

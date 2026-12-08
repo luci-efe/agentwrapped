@@ -4,7 +4,7 @@ Updated 2026-12-08.
 
 ## Verified
 
-- **Tests:** `bun test packages` passes, 34 tests (core 25, cli 9). Fixtures are synthetic.
+- **Tests:** `bun test packages` passes, 35 tests (core 26, cli 9). `bun test` in `apps/web` passes (contrast check). Fixtures are synthetic.
 - **Typecheck and lint:** `bun run typecheck` and `bun run lint` are clean. In `apps/web`, `bunx biome check .` is clean too. Root `overrides` pins `@types/node` to ^22 so the CLI and the web app load one copy.
 - **CLI on fixtures:** with `AGENTWRAPPED_HOME` set to the synthetic home from `packages/cli/test/fixture.ts`, `node packages/cli/dist/cli.js --year all` prints $3.29, 42 turns, 2 sessions. `--demo` prints the $1,707 demo year.
 - **CLI on this Mac's real logs:** runs. Only totals were reported.
@@ -24,6 +24,29 @@ Updated 2026-12-08.
   - landing-390 (+ full)
   - card-empty-1440 and card-empty-390
   - card-demo-1440, card-demo-landscape-1440 and card-demo-390
+
+## Review round (2026-12-08)
+
+QW Crítico (QA, report in `../qa/agentwrapped.md`) and QW Diseño (design review) reviewed the web app, the card and the CLI. Fixed and checked:
+
+- Paste box: capped at 16rem with its own scroll; the 5 MB guard now covers pasted text; paste errors scroll into view and set `aria-invalid` and `aria-describedby`. Checked in the browser: a partial report and a 6.3 MB paste both show the error, textarea stays 256px.
+- `validateReport` rejects partial reports (missing sessions, active days, busiest, streak, agents, models, longest session) instead of drawing NaN. New test with the QA payload.
+- `apps/web` contrast test expected the wrong preset; fixed.
+- `/card` at 320px: tabs show "Portrait" / "Landscape" only below `sm`; no horizontal overflow in a 320px screenshot.
+- Nav keeps its active state with search params; "Use another file" clears `?size`.
+- CLI: a missing option value and `--agent ""` exit 2 with a usage error. `--open` buttons say which size they download.
+- Hero motion 300 ms (was 500).
+- Card redesign per QW Diseño: text floor 26px portrait and 22px landscape; one row of three facts (busiest hour, streak, top model) instead of a 2×2 grid; sans labels in sentence case, mono only for the command; dollars in sans 800 with tabular numbers; hanging quote mark; a number and the next word never split across lines. Rendered at 1080×1350 and 1200×630 with the longest demo roast line, no overflow.
+- Accent removed from "itemized." and from cut-list dollars; landing dollars use `usd()`.
+
+Deferred (small, not blocking):
+
+- `--demo` ignores `--redact`, `--agent` and `--year all`.
+- The privacy banner prints before usage errors.
+- `/card?demo=true` shows the empty state for a frame before hydrating.
+- `--open` HTML: no feedback after download, object URL not revoked.
+- Landing spacing and layout polish from the design review (section padding, hero column order on 390, one cut-list layout, Web Share button).
+- The LOG_FORMATS link on the landing page points to `main` on a private repo.
 
 ## Implemented, not verified
 

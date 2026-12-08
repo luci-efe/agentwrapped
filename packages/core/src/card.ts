@@ -31,7 +31,7 @@ export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 /** Greedy word wrap by an estimated average glyph width. */
 export function wrap(text: string, fontSize: number, maxWidth: number, maxLines: number, glyph = 0.5): string[] {
   const perLine = Math.max(8, Math.floor(maxWidth / (fontSize * glyph)));
-  const words = text.split(/\s+/).filter(Boolean);
+  const words = text.split(/[ \t\n]+/).filter(Boolean);
   const lines: string[] = [];
   let cur = "";
   for (const w of words) {
@@ -126,15 +126,24 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
       anchor?: "start" | "end" | "middle";
       spacing?: number;
       upper?: boolean;
+      tabular?: boolean;
     },
   ) =>
     out.push(
-      `<text x="${x}" y="${y}" font-family="${a.font === "mono" ? t.mono : t.sans}" font-size="${a.size}" font-weight="${a.weight ?? 400}" fill="${a.fill ?? t.ink}"${a.anchor ? ` text-anchor="${a.anchor}"` : ""}${a.spacing ? ` letter-spacing="${a.spacing}"` : ""}>${esc(a.upper ? s.toUpperCase() : s)}</text>`,
+      `<text x="${x}" y="${y}" font-family="${a.font === "mono" ? t.mono : t.sans}" font-size="${a.size}" font-weight="${a.weight ?? 400}" fill="${a.fill ?? t.ink}"${a.anchor ? ` text-anchor="${a.anchor}"` : ""}${a.spacing ? ` letter-spacing="${a.spacing}"` : ""}${a.tabular ? ` style="font-variant-numeric:tabular-nums"` : ""}>${esc(a.upper ? s.toUpperCase() : s)}</text>`,
     );
   const line = (x1: number, y1: number, x2: number, y2: number) =>
     out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${t.hair}" stroke-width="2"/>`);
+  // design/DESIGN.md: labels are sans 600, sentence case, muted. Mono is for the command only.
   const label = (x: number, y: number, s: string, sz: number, anchor?: "end") =>
-    text(x, y, s, { size: sz, font: "mono", fill: t.muted, upper: true, spacing: 1.5, anchor });
+    text(x, y, s, { size: sz, weight: 600, fill: t.muted, anchor });
+  // Shrink to fit a column, but never below the card's text floor; cut with an ellipsis past that.
+  const fitText = (s: string, maxWidth: number, max: number, min: number, glyph = 0.52) => {
+    const size = Math.max(min, Math.min(max, Math.floor(maxWidth / (s.length * glyph))));
+    const chars = Math.floor(maxWidth / (size * glyph));
+    return { size, s: s.length > chars ? `${s.slice(0, chars - 1).trimEnd()}…` : s };
+  };
+  const roastText = f.roast.replace(/(\d) (?=\S)/g, "$1\u00a0");
   const hourBars = (x: number, y: number, w: number, h: number) => {
     const max = Math.max(1, ...f.hours);
     const gap = 6,
@@ -149,65 +158,64 @@ export function renderCardSvg(r: WrappedReport, opts: CardOptions = {}): string 
   };
 
   if (size === "portrait") {
+    // Layout from the design review (QW Diseño, 2026-12-08): one number, one roast line, three facts.
     const P = 80;
-    text(P, 118, f.title, { size: 28, font: "mono", weight: 600, upper: true, spacing: 2 });
-    label(W - P, 118, f.agents, 22, "end");
-    line(P, 150, W - P, 150);
-    label(P, 200, "Estimated spend at API prices", 22);
-    text(P - 8, 420, f.cost, { size: fit(f.cost, W - 2 * P, 260), weight: 800, spacing: -8 });
-    text(P, 474, f.subline, { size: 28, fill: t.muted });
-    const roast = wrap(f.roast, 44, W - 2 * P - 44, 3, 0.5);
-    text(P - 4, 590, "\u201c", { size: 96, weight: 800, fill: t.accent });
-    roast.forEach((l, i) => text(P + 44, 572 + i * 56, l, { size: 44, weight: 600, fill: t.ink }));
-    const gy = 744,
-      colW = (W - 2 * P) / 2;
-    f.stats.forEach((s, i) => {
-      const x = P + (i % 2) * colW,
-        y = gy + Math.floor(i / 2) * 128;
-      label(x, y, s.label, 20);
-      text(x, y + 52, s.value.length > 16 ? `${s.value.slice(0, 15)}…` : s.value, { size: s.value.length > 11 ? 38 : 46, weight: 700 });
-      text(x, y + 86, s.sub, { size: 24, fill: t.muted });
+    text(P, 120, f.title, { size: 30, weight: 700 });
+    label(W - P, 120, f.agents, 26, "end");
+    line(P, 156, W - P, 156);
+    label(P, 236, "Estimated spend at API prices", 26);
+    text(P - 8, 470, f.cost, { size: fit(f.cost, W - 2 * P, 260), weight: 800, spacing: -9, tabular: true });
+    text(P, 548, f.subline, { size: 32, fill: t.muted });
+    const roast = wrap(roastText, 52, W - 2 * P, 4, 0.54);
+    text(P - 40, 668, "\u201c", { size: 104, weight: 800, fill: t.accent });
+    roast.forEach((l, i) => text(P, 660 + i * 62, l, { size: 52, weight: 600 }));
+    hourBars(P, 880, W - 2 * P, 64);
+    const stats = ["Busiest hour", "Streak", "Top model"].map((n) => f.stats.find((x) => x.label === n)).filter((x) => x !== undefined);
+    const colW = (W - 2 * P) / 3;
+    stats.forEach((st, i) => {
+      const x = P + i * colW;
+      label(x, 996, st.label, 26);
+      const v = fitText(st.value, colW - 24, 48, 32, 0.56);
+      text(x, 1046, v.s, { size: v.size, weight: 700 });
     });
-    label(P, 1008, "When you work", 20);
-    label(W - P, 1008, "midnight to 11 PM", 20, "end");
-    hourBars(P, 1024, W - 2 * P, 60);
-    line(P, 1112, W - P, 1112);
-    label(P, 1156, "The cut list", 20);
+    line(P, 1086, W - P, 1086);
+    label(P, 1136, "The cut list", 26);
     const cuts = f.cuts.slice(0, 3);
-    if (!cuts.length) text(P, 1206, "Nothing worth cutting. Suspicious.", { size: 30, fill: t.muted });
+    if (!cuts.length) text(P, 1194, "Nothing worth cutting. Suspicious.", { size: 32, fill: t.muted });
     cuts.forEach((c, i) => {
-      const y = 1156;
-      const x = P + i * ((W - 2 * P) / 3);
-      text(x, y + 50, c.dollars, { size: 38, font: "mono", weight: 700, fill: t.accent });
-      text(x, y + 86, c.title, { size: 24, fill: t.muted });
+      const x = P + i * colW;
+      text(x, 1194, c.dollars, { size: 52, weight: 800, tabular: true });
+      const ti = fitText(c.title, colW - 24, 28, 26);
+      text(x, 1232, ti.s, { size: ti.size, fill: t.muted });
     });
-    label(P, H - 52, RUN, 20);
-    label(W - P, H - 52, "made offline. nothing left this machine", 20, "end");
+    text(P, 1298, RUN, { size: 24, font: "mono", fill: t.muted });
+    label(W - P, 1298, "Made offline. Nothing left this machine.", 24, "end");
   } else {
     const P = 60;
-    text(P, 84, f.title, { size: 24, font: "mono", weight: 600, upper: true, spacing: 2 });
-    label(W - P, 84, f.agents, 18, "end");
-    line(P, 110, W - P, 110);
-    label(P, 160, "Estimated spend at API prices", 18);
-    text(P - 5, 290, f.cost, { size: fit(f.cost, 600, 156), weight: 800, spacing: -5 });
-    text(P, 330, f.subline, { size: 21, fill: t.muted });
-    const roast = wrap(f.roast, 30, 560, 4, 0.5);
-    text(P - 3, 418, "\u201c", { size: 64, weight: 800, fill: t.accent });
-    roast.forEach((l, i) => text(P + 30, 400 + i * 40, l, { size: 30, weight: 600 }));
+    text(P, 84, f.title, { size: 30, weight: 700 });
+    label(W - P, 84, f.agents, 22, "end");
+    line(P, 112, W - P, 112);
+    label(P, 162, "Estimated spend at API prices", 22);
+    text(P - 5, 290, f.cost, { size: fit(f.cost, 600, 156), weight: 800, spacing: -5, tabular: true });
+    text(P, 332, f.subline, { size: 22, fill: t.muted });
+    const roast = wrap(roastText, 30, 580, 4, 0.5);
+    text(P - 28, 422, "\u201c", { size: 64, weight: 800, fill: t.accent });
+    roast.forEach((l, i) => text(P, 404 + i * 40, l, { size: 30, weight: 600 }));
     const rx = 720;
-    label(rx, 166, "The cut list", 18);
+    label(rx, 162, "The cut list", 22);
     const cuts = f.cuts.slice(0, 4);
     if (!cuts.length) text(rx, 210, "Nothing worth cutting.", { size: 24, fill: t.muted });
     cuts.forEach((c, i) => {
       const y = 214 + i * 62;
-      text(rx, y, c.title, { size: 24, fill: t.ink });
-      text(W - P, y, c.dollars, { size: 26, font: "mono", weight: 700, fill: t.accent, anchor: "end" });
+      const ti = fitText(c.title, W - P - rx - 130, 24, 22);
+      text(rx, y, ti.s, { size: ti.size });
+      text(W - P, y, c.dollars, { size: 28, weight: 800, anchor: "end", tabular: true });
       if (i < cuts.length - 1) line(rx, y + 24, W - P, y + 24);
     });
-    label(rx, 488, "When you work", 16);
+    label(rx, 486, "When you work", 22);
     hourBars(rx, 502, W - P - rx, 44);
-    label(P, H - 36, RUN, 16);
-    label(W - P, H - 36, "nothing left this machine", 16, "end");
+    text(P, H - 36, RUN, { size: 22, font: "mono", fill: t.muted });
+    label(W - P, H - 36, "Nothing left this machine.", 22, "end");
   }
 
   const style = opts.fontCss ? `<style>${opts.fontCss}</style>` : "";

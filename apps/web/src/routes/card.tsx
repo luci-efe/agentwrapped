@@ -45,7 +45,7 @@ const MAX_BYTES = 5 * 1024 * 1024
 type State =
   | { kind: "empty" }
   | { kind: "loading"; name: string }
-  | { kind: "error"; message: string }
+  | { kind: "error"; message: string; pasted?: boolean }
   | { kind: "done"; report: WrappedReport; source: string }
 
 /** Parse and check a report. Rendering both cards once catches shapes the validator missed. */
@@ -105,17 +105,29 @@ function CardPage() {
   }
 
   function submitPasted() {
-    const r = parseReport(pasted)
+    const bytes = new Blob([pasted]).size
+    const r: ReturnType<typeof parseReport> =
+      bytes > MAX_BYTES
+        ? {
+            ok: false,
+            error: `That is ${(bytes / 1e6).toFixed(1)} MB. A report is a few KB: paste the output of \`${RUN} --json\`, not a raw log.`,
+          }
+        : parseReport(pasted)
     setState(
       r.ok
         ? { kind: "done", report: r.report, source: "Pasted JSON" }
-        : { kind: "error", message: r.error },
+        : { kind: "error", message: r.error, pasted: true },
     )
+    // The error renders above the drop zone, out of view from the paste box: bring it into view.
+    if (!r.ok)
+      requestAnimationFrame(() =>
+        document.getElementById("card-error")?.scrollIntoView({ block: "center" }),
+      )
   }
 
   function reset() {
     setState({ kind: "empty" })
-    if (demo) navigate({ search: (s) => ({ ...s, demo: undefined }) })
+    navigate({ search: (s) => ({ ...s, demo: undefined, size: undefined }) })
   }
 
   return (
@@ -148,11 +160,13 @@ function CardPage() {
         ) : (
           <div className="grid gap-6">
             {state.kind === "error" ? (
-              <ErrorState
-                title="That file didn't work"
-                description={state.message.replaceAll("`", "")}
-                onRetry={reset}
-              />
+              <div id="card-error">
+                <ErrorState
+                  title={state.pasted ? "That JSON didn't work" : "That file didn't work"}
+                  description={state.message.replaceAll("`", "")}
+                  onRetry={reset}
+                />
+              </div>
             ) : null}
             <DropZone onFile={readFile} />
             <div className="grid gap-8 md:grid-cols-2">
@@ -170,7 +184,12 @@ function CardPage() {
                   .
                 </p>
               </div>
-              <PasteBox value={pasted} onChange={setPasted} onSubmit={submitPasted} />
+              <PasteBox
+                value={pasted}
+                onChange={setPasted}
+                onSubmit={submitPasted}
+                invalid={state.kind === "error" && !!state.pasted}
+              />
             </div>
           </div>
         )}
@@ -237,10 +256,12 @@ function PasteBox({
   value,
   onChange,
   onSubmit,
+  invalid,
 }: {
   value: string
   onChange: (v: string) => void
   onSubmit: () => void
+  invalid: boolean
 }) {
   const id = useId()
   return (
@@ -260,7 +281,9 @@ function PasteBox({
         onChange={(e) => onChange(e.target.value)}
         placeholder='{"schema": "agentwrapped/v1", …}'
         spellCheck={false}
-        className="min-h-32 font-mono text-sm"
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? "card-error" : undefined}
+        className="max-h-64 min-h-32 overflow-auto font-mono text-sm"
       />
       <Button
         type="submit"
@@ -307,8 +330,12 @@ function Result({
         <div className="grid gap-4">
           <Tabs value={size} onValueChange={(v) => onSize(v as CardSize)}>
             <TabsList aria-label="Card size">
-              <TabsTrigger value="portrait">Portrait 1080 × 1350</TabsTrigger>
-              <TabsTrigger value="landscape">Landscape 1200 × 630</TabsTrigger>
+              <TabsTrigger value="portrait">
+                Portrait<span className="hidden sm:inline"> 1080 × 1350</span>
+              </TabsTrigger>
+              <TabsTrigger value="landscape">
+                Landscape<span className="hidden sm:inline"> 1200 × 630</span>
+              </TabsTrigger>
             </TabsList>
           </Tabs>
           <CardPoster

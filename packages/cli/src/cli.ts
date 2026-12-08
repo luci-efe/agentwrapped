@@ -64,7 +64,7 @@ async function main() {
   if (cmd === "watch") return runWatch({ home, env, once: !!values.once, s });
   if (cmd && cmd !== "wrap") throw new UsageError(`Unknown command "${cmd}". Try --help.`);
 
-  const agents = values.agent ? values.agent.split(",").map((a) => a.trim().toLowerCase()) : [...AGENTS];
+  const agents = values.agent !== undefined ? values.agent.split(",").map((a) => a.trim().toLowerCase()) : [...AGENTS];
   const bad = agents.filter((a) => !(AGENTS as readonly string[]).includes(a));
   if (bad.length) throw new UsageError(`Unknown agent "${bad[0]}". Use claude, codex or cursor.`);
   const yearArg = values.year ?? String(new Date().getFullYear());
@@ -146,7 +146,7 @@ function openFile(file: string) {
 }
 
 main().catch((e) => {
-  if (e instanceof UsageError || e?.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
+  if (e instanceof UsageError || (e?.code ?? "").startsWith("ERR_PARSE_ARGS_")) {
     console.error(`agentwrapped: ${e.message}`);
     process.exit(2);
   }

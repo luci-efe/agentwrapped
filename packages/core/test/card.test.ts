@@ -77,3 +77,27 @@ test("the npm name lives in one place: core's PACKAGE_NAME matches the CLI packa
   expect(Object.keys(pkg.bin)).toEqual([COMMAND]);
   expect(RUN).toBe(`bunx ${PACKAGE_NAME}`);
 });
+
+test("validateReport rejects partial reports that would draw NaN or undefined", () => {
+  const base = JSON.parse(JSON.stringify(demoReport(2026)));
+  // The partial payload QA pasted: schema and a few totals, nothing else.
+  const partial = {
+    schema: base.schema,
+    totals: { cost: 1, turns: 2, tokens: { total: 3 } },
+    hours: Array(24).fill(0),
+    weekdays: Array(7).fill(0),
+    cutList: [],
+    models: [],
+    roast: [],
+    agents: [],
+    busiest: {},
+    streak: {},
+  };
+  expect(validateReport(partial).ok).toBe(false);
+  expect(validateReport({ ...base, totals: { ...base.totals, sessions: "2" } }).ok).toBe(false);
+  expect(validateReport({ ...base, busiest: { ...base.busiest, hour: "9" } }).ok).toBe(false);
+  expect(validateReport({ ...base, streak: { days: undefined } }).ok).toBe(false);
+  expect(validateReport({ ...base, weekdays: [1, 2, 3, 4, 5, 6, "7"] }).ok).toBe(false);
+  expect(validateReport({ ...base, models: [{ model: "x" }] }).ok).toBe(false);
+  expect(validateReport({ ...base, longestSession: { agent: "codex" } }).ok).toBe(false);
+});

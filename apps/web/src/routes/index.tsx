@@ -1,4 +1,4 @@
-import { demoReport, PRICING_SOURCE, RUN } from "@agentwrapped/core/browser"
+import { demoReport, PRICING_SOURCE, RUN, usd } from "@agentwrapped/core/browser"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { ArrowRightIcon } from "lucide-react"
 import { CodeBlock } from "@/components/code-block"
@@ -33,7 +33,7 @@ function Home() {
       <section className="container-page grid items-center gap-12 pt-10 pb-16 md:grid-cols-[1fr_minmax(0,26rem)] md:gap-16 md:pt-16 md:pb-24">
         <div className="grid gap-6">
           <h1 className="text-display font-extrabold">
-            Your year with coding agents, <span className="text-primary">itemized.</span>
+            Your year with coding agents, itemized.
           </h1>
           <p className="max-w-[56ch] text-lg text-muted-foreground">
             One command reads your Claude Code, Codex and Cursor logs on this machine and hands you
@@ -58,7 +58,7 @@ function Home() {
         <figure className="grid gap-4">
           <CardPoster
             report={demo}
-            className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 motion-safe:duration-500"
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 motion-safe:duration-300"
           />
           <figcaption className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground">Demo card, synthetic data.</span>
@@ -87,8 +87,8 @@ function Home() {
                   <div className="grid content-start gap-1">
                     <h3 className="text-xl font-semibold">{line.title}</h3>
                     {d?.measurable ? (
-                      <p data-numeric className="font-mono text-2xl font-semibold text-primary">
-                        {d.dollars ? `$${Math.round(d.dollars).toLocaleString("en-US")}` : "$0"}
+                      <p data-numeric className="font-sans text-2xl font-bold tabular-nums text-foreground">
+                        {d.dollars ? usd(d.dollars) : "$0"}
                       </p>
                     ) : null}
                   </div>
@@ -115,7 +115,7 @@ function Home() {
             <p className="max-w-[52ch] text-lg text-muted-foreground">
               Claude Code caches your conversation for 5 minutes or an hour. Come back after it
               expires and the next message pays to write everything again.{" "}
-              <code className="text-foreground">agentwrapped watch</code> counts down the cache on
+              <code className="text-foreground">{RUN} watch</code> counts down the cache on
               your active session and tells you what the next message will cost.
             </p>
           </div>

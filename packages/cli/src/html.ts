@@ -48,8 +48,8 @@ li p.act{color:#8fd6a8}
 <body><main>
 <header><h1>Agent Wrapped ${esc(String(year))}</h1><p class="priv">Made offline from your local logs. This file makes no network requests.</p></header>
 <section class="cards" aria-label="Share cards">
-<figure id="portrait">${portrait}<figcaption><span>1080 × 1350</span><button type="button" data-card="portrait">Download PNG</button></figcaption></figure>
-<figure id="landscape">${landscape}<figcaption><span>1200 × 630</span><button type="button" data-card="landscape">Download PNG</button></figcaption></figure>
+<figure id="portrait">${portrait}<figcaption><span>1080 × 1350</span><button type="button" data-card="portrait">Download PNG, 1080 × 1350</button></figcaption></figure>
+<figure id="landscape">${landscape}<figcaption><span>1200 × 630</span><button type="button" data-card="landscape">Download PNG, 1200 × 630</button></figcaption></figure>
 </section>
 <h2>The roast</h2>
 ${r.roast.map((l) => `<p class="roast">${esc(l)}</p>`).join("")}
