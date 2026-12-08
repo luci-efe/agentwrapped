@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { AGENTS, type Agent, analyze, loadDataset } from "@agentwrapped/core";
+import { AGENTS, type Agent, analyze, demoReport, loadDataset } from "@agentwrapped/core";
 import { renderHtml } from "./html";
 import { colorOn, styles } from "./style";
 import { PRIVACY_LINE, renderTerminal } from "./terminal";
@@ -25,6 +25,7 @@ Options
   --open             Write a self-contained HTML card and open it
   --out <file>       Where --open writes the HTML (default: ./agentwrapped-card-<year>.html)
   --redact           Hide prompt text from the report
+  --demo             Use built-in synthetic data instead of your logs
   --tz <zone>        Time zone for hours and days (default: this machine's)
   --once             watch: print once and exit
   --no-color         Plain output
@@ -42,6 +43,7 @@ async function main() {
       open: { type: "boolean" },
       out: { type: "string" },
       redact: { type: "boolean" },
+      demo: { type: "boolean" },
       tz: { type: "string" },
       once: { type: "boolean" },
       "no-color": { type: "boolean" },
@@ -77,11 +79,16 @@ async function main() {
     }
   }
 
-  const progress = makeProgress();
-  const since = year === null ? undefined : new Date(year, 0, 1).getTime() - 86_400_000 * 2;
-  const ds = await loadDataset({ home, env, since, agents: agents as Agent[], onProgress: progress.update });
-  progress.done();
-  const report = analyze(ds, { year, agents: agents as Agent[], timeZone: values.tz, redact: !!values.redact });
+  let report: ReturnType<typeof analyze>;
+  if (values.demo) {
+    report = demoReport(year ?? new Date().getFullYear());
+  } else {
+    const progress = makeProgress();
+    const since = year === null ? undefined : new Date(year, 0, 1).getTime() - 86_400_000 * 2;
+    const ds = await loadDataset({ home, env, since, agents: agents as Agent[], onProgress: progress.update });
+    progress.done();
+    report = analyze(ds, { year, agents: agents as Agent[], timeZone: values.tz, redact: !!values.redact });
+  }
 
   if (values.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);

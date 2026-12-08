@@ -79,3 +79,10 @@ test("watch --once on a synthetic session", () => {
   expect(r.out).toMatch(/COLD|WARM/);
   expect(r.out).toContain("claude-opus-4-5");
 });
+
+test("--demo uses synthetic data and ignores the home folder", () => {
+  const r = run(["--demo", "--json"], tempHome());
+  expect(r.code).toBe(0);
+  const j = JSON.parse(r.out);
+  expect(j.totals.turns).toBeGreaterThan(10_000);
+});
