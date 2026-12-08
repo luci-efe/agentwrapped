@@ -7,7 +7,7 @@ import { eachJsonLine, mtime, parseTs, readLogText, walk } from "./fsutil";
 export interface ScanOptions {
   home: string;
   /** Called after each file, for a progress line. */
-  onProgress?: (agent: "claude" | "codex" | "cursor", done: number, total: number) => void;
+  onProgress?: (agent: import("../types").Agent, done: number, total: number) => void;
   since?: number;
   env?: Record<string, string | undefined>;
 }

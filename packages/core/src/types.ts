@@ -1,5 +1,5 @@
-export type Agent = "claude" | "codex" | "cursor";
-export const AGENTS: Agent[] = ["claude", "codex", "cursor"];
+export type Agent = "claude" | "codex" | "cursor" | "gemini" | "opencode";
+export const AGENTS: Agent[] = ["claude", "codex", "cursor", "gemini", "opencode"];
 
 /** One billed model response. Token fields never overlap: total = sum of all five. */
 export interface Turn {
