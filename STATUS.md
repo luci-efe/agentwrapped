@@ -88,3 +88,16 @@ Deferred (small, not blocking):
 - PR #3 `feature/web` (stacks on #2).
 
 Nothing is merged by a bot.
+
+## Story mode (feature/wrapped-ui, PR #4)
+
+Updated 2026-12-08 14:10 by QW Diseño. Branch from `feature/web`, PR #4 into it, not merged.
+
+- **Built:** `/story` and `/story?demo=true`. 26 slides in 8 chapters (Opening, Volume, Agents, Time, Words, Money, Roast, Wrap). Tap (left third back), swipe, arrow keys, Space to pause, progress bars, per-chapter colour themes with moving flat shapes. `?at=N` opens slide N paused (for reviews).
+- **Scenes:** first session, tease then reveal, a number that climbs in 3 stages with a changing reaction label, countdowns #5 to #1 (models, cut list), a card pack that opens into flip cards, an hour scrubber, biggest month, top prompt, repos and languages, roasts, sign-off, hub with the share card (portrait or landscape), Download PNG and Replay. Header and footer are hidden on `/story`.
+- **Card:** `packages/core/src/card.ts` fixes the number overlap and shows one "Biggest cut" line.
+- **Reduced motion:** no auto-advance, no animation, the climbing number shows its last stage, cards flip without rotation.
+- **Checked:** screenshots of all 26 slides at 390 wide and several at 1280, demo data; the pack opens and flips; `/card?demo=true` still answers 200. `tsc` and Biome pass on the changed files; core tests 26 pass.
+- **Demo only until the engine has the field:** first session (date, time, agent, first prompt), turns per month plus the biggest session in the biggest month, repo count, top repo share, languages by turns. Real reports skip these scenes.
+- **Not verified:** PNG download clicked from the story hub (same component as `/card`), reduced motion in a browser, a real phone, 60 fps on a phone.
+- **Left:** card pack stat formats are mixed (12.1k next to 5,925); the hub's card frame is wider than the card on phones; no Web Share button yet.
