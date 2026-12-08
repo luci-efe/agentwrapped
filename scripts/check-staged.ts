@@ -4,8 +4,13 @@ import { $ } from "bun";
 const staged = (await $`git diff --cached --name-only --diff-filter=ACM`.text()).split("\n").filter(Boolean);
 const badPath = /(^|\/)(node_modules|\.env(\..*)?|\.wrangler|dist)(\/|$)|\.(pem|key|p12|sqlite|vscdb|db)$|\.jsonl(\.zst)?$|(^|\/)out\//;
 const secretRe = [
-  /sk-ant-[A-Za-z0-9_-]{20,}/, /sk-(proj-)?[A-Za-z0-9]{32,}/, /gh[pousr]_[A-Za-z0-9]{30,}/, /AKIA[0-9A-Z]{16}/,
-  /xox[abpr]-[A-Za-z0-9-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /AIza[0-9A-Za-z_-]{35}/,
+  /sk-ant-[A-Za-z0-9_-]{20,}/,
+  /sk-(proj-)?[A-Za-z0-9]{32,}/,
+  /gh[pousr]_[A-Za-z0-9]{30,}/,
+  /AKIA[0-9A-Z]{16}/,
+  /xox[abpr]-[A-Za-z0-9-]{10,}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /AIza[0-9A-Za-z_-]{35}/,
 ];
 const realHome = /\/Users\/fr\b/;
 const problems: string[] = [];

@@ -1,0 +1,63 @@
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import { cacheStatus, demoReport, latestClaudeSession, readSessionState, renderCardSvg, validateReport, wrap } from "../src/index";
+import { claudeAssistant, jsonl, tempHome, write } from "./helpers";
+
+const report = demoReport();
+
+test("demo report is deterministic and synthetic", () => {
+  expect(demoReport().totals).toEqual(report.totals);
+  expect(report.totals.turns).toBeGreaterThan(1000);
+  expect(report.roast.length).toBe(3);
+});
+
+test("card renders both sizes as escaped, self-contained SVG", () => {
+  for (const [size, w, h] of [
+    ["portrait", 1080, 1350],
+    ["landscape", 1200, 630],
+  ] as const) {
+    const svg = renderCardSvg(report, { size });
+    expect(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`)).toBe(true);
+    expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
+  }
+  const evil = { ...report, roast: ['<script>alert("x")</script> & more'] };
+  const svg = renderCardSvg(evil);
+  expect(svg).not.toContain("<script>");
+  expect(svg).toContain("&lt;script&gt;");
+});
+
+test("wrap respects the line limit", () => {
+  const lines = wrap("one two three four five six seven eight nine ten eleven twelve", 20, 100, 2);
+  expect(lines).toHaveLength(2);
+  expect(lines[1].endsWith("…")).toBe(true);
+});
+
+test("validateReport accepts our JSON and rejects anything else", () => {
+  expect(validateReport(JSON.parse(JSON.stringify(report))).ok).toBe(true);
+  expect(validateReport({ hello: 1 }).ok).toBe(false);
+  expect(validateReport(null).ok).toBe(false);
+  const broken = { ...JSON.parse(JSON.stringify(report)), hours: [1, 2] };
+  const v = validateReport(broken);
+  expect(v.ok).toBe(false);
+});
+
+test("watch: finds the newest main session and prices the next message", () => {
+  const home = tempHome();
+  const dir = join(home, ".claude", "projects", "-tmp-demo");
+  const s = "22222222-aaaa-bbbb-cccc-000000000002";
+  write(
+    join(dir, `${s}.jsonl`),
+    jsonl([claudeAssistant({ session: s, ts: "2026-03-02T09:00:00Z", id: "m1", req: "r1", input: 10, output: 990, read: 99_000 })]),
+  );
+  const file = latestClaudeSession({ home })!;
+  expect(file.endsWith(`${s}.jsonl`)).toBe(true);
+  const st = readSessionState(file)!;
+  expect(st).toMatchObject({ model: "claude-sonnet-4-5", context: 100_000, ttl: "5m" });
+  const warm = cacheStatus(st, Date.parse("2026-03-02T09:03:00Z"));
+  expect(warm.warm).toBe(true);
+  expect(warm.remainingMs).toBe(2 * 60_000);
+  expect(warm.nextCost).toBeCloseTo(100_000 * 3e-7, 6);
+  const cold = cacheStatus(st, Date.parse("2026-03-02T09:06:00Z"));
+  expect(cold.warm).toBe(false);
+  expect(cold.nextCost).toBeCloseTo(100_000 * 3.75e-6, 6);
+});
