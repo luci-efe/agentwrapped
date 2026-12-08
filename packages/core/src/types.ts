@@ -1,5 +1,5 @@
-export type Agent = "claude" | "codex" | "cursor" | "gemini" | "opencode";
-export const AGENTS: Agent[] = ["claude", "codex", "cursor", "gemini", "opencode"];
+export type Agent = "claude" | "codex" | "cursor" | "gemini" | "opencode" | "grok" | "pi" | "omp";
+export const AGENTS: Agent[] = ["claude", "codex", "cursor", "gemini", "opencode", "grok", "pi", "omp"];
 
 /** One billed model response. Token fields never overlap: total = sum of all five. */
 export interface Turn {
@@ -19,6 +19,8 @@ export interface Turn {
   ttl?: "5m" | "1h";
   /** Number of tool calls in this response. */
   toolCalls: number;
+  /** Dollars the harness itself recorded for this response, when the log has it. Used when we have no list price. */
+  recordedCost?: number;
 }
 
 export interface Prompt {
@@ -48,6 +50,10 @@ export interface SessionMeta {
   subagent: boolean;
   /** Timestamps of every event we saw, for duration math. */
   times: number[];
+  /** Started by a script, SDK or bot (claude -p, codex exec, SDK entrypoints), not a person at a terminal. */
+  automated?: boolean;
+  /** Working directory the session ran in, when logged. Used only to count distinct projects; never shown. */
+  cwd?: string;
 }
 
 export interface SetupListing {

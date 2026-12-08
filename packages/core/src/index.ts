@@ -1,5 +1,5 @@
 export { type AnalyzeOptions, activeMs, analyze, makeClock } from "./analyze";
-export { CARD_SIZES, CARD_THEME, type CardOptions, type CardSize, cardFacts, esc, renderCardSvg, wrap } from "./card";
+export { AGENT_LABEL, CARD_SIZES, CARD_THEME, type CardOptions, type CardSize, cardFacts, esc, renderCardSvg, wrap } from "./card";
 export { buildCutList, findCliffs, THRESHOLDS } from "./cutlist";
 export { demoDataset, demoReport } from "./demo";
 export * from "./format";

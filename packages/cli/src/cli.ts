@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { AGENTS, type Agent, analyze, demoReport, loadDataset } from "@agentwrapped/core";
+import { AGENT_LABEL, AGENTS, type Agent, analyze, demoReport, loadDataset } from "@agentwrapped/core";
 import { renderHtml } from "./html";
 import { colorOn, styles } from "./style";
 import { PRIVACY_LINE, renderTerminal } from "./terminal";
@@ -20,7 +20,7 @@ Commands
 
 Options
   --year <yyyy|all>  Year to wrap (default: this year)
-  --agent <list>     claude, codex, cursor, gemini, opencode (comma separated, default: all)
+  --agent <list>     claude, codex, cursor, gemini, opencode, grok, pi, omp (default: all)
   --json             Print the report as JSON (drop it on the web card page)
   --open             Write a self-contained HTML card and open it
   --out <file>       Where --open writes the HTML (default: ./agentwrapped-card-<year>.html)
@@ -68,7 +68,7 @@ async function main() {
 
   const agents = values.agent !== undefined ? values.agent.split(",").map((a) => a.trim().toLowerCase()) : [...AGENTS];
   const bad = agents.filter((a) => !(AGENTS as readonly string[]).includes(a));
-  if (bad.length) throw new UsageError(`Unknown agent "${bad[0]}". Use claude, codex, cursor, gemini or opencode.`);
+  if (bad.length) throw new UsageError(`Unknown agent "${bad[0]}". Use ${AGENTS.join(", ")}.`);
   const yearArg = values.year ?? String(new Date().getFullYear());
   const year = yearArg === "all" ? null : Number(yearArg);
   if (year !== null && !(Number.isInteger(year) && year > 2000 && year < 3000))
@@ -119,7 +119,7 @@ class UsageError extends Error {}
 
 function makeProgress() {
   const tty = process.stderr.isTTY;
-  const names = { claude: "Claude Code", codex: "Codex", cursor: "Cursor", gemini: "Gemini CLI", opencode: "OpenCode" } as const;
+  const names = AGENT_LABEL;
   let last = 0;
   return {
     update(agent: keyof typeof names, done: number, total: number) {

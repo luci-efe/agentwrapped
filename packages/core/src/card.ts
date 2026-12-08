@@ -1,6 +1,7 @@
 import { compact, hourLabel, usd, WEEKDAYS } from "./format";
 import { RUN } from "./name";
 import type { WrappedReport } from "./report";
+import type { Agent } from "./types";
 
 export type CardSize = "portrait" | "landscape";
 export const CARD_SIZES: Record<CardSize, { width: number; height: number }> = {
@@ -24,12 +25,15 @@ export const CARD_THEME = {
   mono: "'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace",
 };
 
-const AGENT_NAMES: Record<string, string> = {
+export const AGENT_LABEL: Record<Agent, string> = {
   claude: "Claude Code",
   codex: "Codex",
   cursor: "Cursor",
   gemini: "Gemini CLI",
   opencode: "OpenCode",
+  grok: "Grok CLI",
+  pi: "pi",
+  omp: "oh-my-pi",
 };
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -60,7 +64,7 @@ export function wrap(text: string, fontSize: number, maxWidth: number, maxLines:
 export function cardFacts(r: WrappedReport) {
   const agents = r.agents
     .filter((a) => a.turns > 0 || (a.agent === "cursor" && (r.cursor?.conversations ?? 0) > 0))
-    .map((a) => AGENT_NAMES[a.agent] ?? a.agent);
+    .map((a) => AGENT_LABEL[a.agent] ?? a.agent);
   const top = r.models[0];
   const ls = r.longestSession;
   const h = r.busiest.hour;
@@ -84,7 +88,7 @@ export function cardFacts(r: WrappedReport) {
       {
         label: "Longest session",
         value: ls ? `${ls.activeHours >= 10 ? Math.round(ls.activeHours) : ls.activeHours.toFixed(1)}h` : "n/a",
-        sub: ls ? `${AGENT_NAMES[ls.agent]}, ${compact(ls.turns)} turns` : "",
+        sub: ls ? `${AGENT_LABEL[ls.agent]}, ${compact(ls.turns)} turns` : "",
       },
       {
         label: "Streak",
