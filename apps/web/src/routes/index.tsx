@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:image:alt",
         content:
-          "Agent Wrapped: npx agent-wrapped, and a cut list with three costs struck through.",
+          "Agent Wrapped: npx ai-agent-wrapped, and a cut list with three costs struck through.",
       },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: site.title },

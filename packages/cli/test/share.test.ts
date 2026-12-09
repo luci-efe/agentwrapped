@@ -45,7 +45,7 @@ function cursorOnly(): WrappedReport {
 describe("caption", () => {
   test("demo: persona, dollars, turns and the command; nothing made up", () => {
     const c = buildCaption(demoReport());
-    expect(c).toContain("npx agent-wrapped");
+    expect(c).toContain("npx ai-agent-wrapped");
     expect(c).toMatch(/^My 2026 with coding agents: The /);
     expect(c).toContain("at API prices");
     expect(c).not.toMatch(/NaN|undefined|null|Infinity|\$0\b/);
@@ -74,7 +74,7 @@ describe("caption", () => {
 
   test("an empty report still gets a caption without numbers", () => {
     const c = buildCaption(analyze(emptyDataset()));
-    expect(c).toContain("npx agent-wrapped");
+    expect(c).toContain("npx ai-agent-wrapped");
     expect(c).not.toMatch(/\d{2,}|NaN|undefined|\$/);
   });
 });
@@ -152,7 +152,7 @@ describe.skipIf(!canvasOk)("PNG render (needs @napi-rs/canvas)", () => {
       ];
       expect(sizes).toEqual([...triad, ...triad, ...triad, ...triad, ...triad]);
       for (const f of res.files) expect(readFileSync(f).subarray(1, 4).toString("latin1")).toBe("PNG");
-      expect(res.caption).toContain("npx agent-wrapped");
+      expect(res.caption).toContain("npx ai-agent-wrapped");
       expect(res.links.x).toContain(encodeURIComponent(res.caption));
       expect(res.clipboard).toBeNull();
     } finally {
@@ -166,7 +166,7 @@ describe.skipIf(!canvasOk)("PNG render (needs @napi-rs/canvas)", () => {
       const res = await writeShareImages(analyze(emptyDataset()), { dir: join(root, "out"), clipboard: false });
       expect(res.files).toEqual([]);
       expect(existsSync(join(root, "out"))).toBe(false);
-      expect(res.caption).toContain("npx agent-wrapped");
+      expect(res.caption).toContain("npx ai-agent-wrapped");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

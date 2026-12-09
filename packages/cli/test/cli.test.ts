@@ -110,10 +110,10 @@ test("the static summary has the plan, automated and range lines", () => {
   expect(r.out).not.toMatch(/NaN|undefined/);
 });
 
-test("help names npx agent-wrapped and the new flags", () => {
+test("help names npx ai-agent-wrapped and the new flags", () => {
   const r = run(["--help"], tempHome());
   expect(r.code).toBe(0);
-  for (const s of ["npx agent-wrapped", "--plan", "--humans-only", "--share", "--no-share", "--no-motion", "--plain"])
+  for (const s of ["npx ai-agent-wrapped", "--plan", "--humans-only", "--share", "--no-share", "--no-motion", "--plain"])
     expect(r.out).toContain(s);
 });
 

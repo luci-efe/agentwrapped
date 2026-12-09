@@ -22,16 +22,16 @@ Run one command with whichever package manager you already have:
 
 ```sh
 # npm (Node 22+)
-npx agent-wrapped
+npx ai-agent-wrapped
 
 # Bun
-bunx agent-wrapped
+bunx ai-agent-wrapped
 
 # pnpm
-pnpm dlx agent-wrapped
+pnpm dlx ai-agent-wrapped
 
 # Yarn (2+)
-yarn dlx agent-wrapped
+yarn dlx ai-agent-wrapped
 ```
 
 It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Grok CLI, pi, and oh-my-pi (`omp`)**, opens the interactive terminal story, and saves a ready-to-post PNG card deck to `~/Desktop/agent-wrapped-2026/`.
@@ -75,16 +75,16 @@ It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini
 ## Common flags
 
 ```sh
-npx agent-wrapped --plan max200        # compare API value against your flat plan
-npx agent-wrapped --humans-only        # exclude sessions started by scripts, SDKs and bots
-npx agent-wrapped --redact             # hide prompt text from terminal output and cards
-npx agent-wrapped --share ./my-cards   # save the PNG deck to a custom folder
-npx agent-wrapped --no-share           # skip saving PNG cards
-npx agent-wrapped --plain              # static summary instead of the interactive story
-npx agent-wrapped --json > wrapped.json
-npx agent-wrapped --open               # write a self-contained HTML card and open it
-npx agent-wrapped --demo               # preview on synthetic data without reading your logs
-npx agent-wrapped watch                # live Claude Code prompt-cache timer
+npx ai-agent-wrapped --plan max200        # compare API value against your flat plan
+npx ai-agent-wrapped --humans-only        # exclude sessions started by scripts, SDKs and bots
+npx ai-agent-wrapped --redact             # hide prompt text from terminal output and cards
+npx ai-agent-wrapped --share ./my-cards   # save the PNG deck to a custom folder
+npx ai-agent-wrapped --no-share           # skip saving PNG cards
+npx ai-agent-wrapped --plain              # static summary instead of the interactive story
+npx ai-agent-wrapped --json > wrapped.json
+npx ai-agent-wrapped --open               # write a self-contained HTML card and open it
+npx ai-agent-wrapped --demo               # preview on synthetic data without reading your logs
+npx ai-agent-wrapped watch                # live Claude Code prompt-cache timer
 ```
 
 More options: `--year <yyyy|all>`, `--agent <list>`, `--tz <zone>`, `--no-motion`, `--no-color`, `--once` (for `watch`), `-h, --help`, `-v, --version`.
