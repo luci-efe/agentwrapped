@@ -566,31 +566,44 @@ export function Story(props: StoryProps) {
   const win = useWindowSize();
   const columns = props.size?.columns ?? (Number.isFinite(win?.columns) && win.columns > 0 ? win.columns : 80);
   const rows = props.size?.rows ?? (Number.isFinite(win?.rows) && win.rows > 0 ? win.rows : 24);
-  const [index, setIndex] = useState(0);
-  const [elapsed, setElapsed] = useState(props.motion ? 0 : Number.POSITIVE_INFINITY);
+  const [nav, setNav] = useState<{ index: number; elapsed: number }>({
+    index: 0,
+    elapsed: props.motion ? 0 : Number.POSITIVE_INFINITY,
+  });
   const [share, setShare] = useState<ShareState>(props.initialShare ?? { status: "idle" });
   const shareRef = useRef(share);
   shareRef.current = share;
   const total = props.slides.length;
-  const slide = props.slides[Math.min(index, total - 1)];
+  const index = Math.min(nav.index, Math.max(0, total - 1));
+  const slide = props.slides[index];
+  const elapsed = props.motion ? nav.elapsed : Number.POSITIVE_INFINITY;
+
+  const move = (fn: (curIndex: number) => number) => {
+    setNav((cur) => {
+      const clamped = Math.max(0, Math.min(total - 1, fn(cur.index)));
+      if (clamped === cur.index) return cur;
+      return { index: clamped, elapsed: props.motion ? 0 : Number.POSITIVE_INFINITY };
+    });
+  };
 
   useEffect(() => {
-    if (!props.motion) {
-      setElapsed(Number.POSITIVE_INFINITY);
-      return;
-    }
+    if (!props.motion || !slide) return;
     const start = Date.now();
-    const end = (slide?.blocks.length ?? 1) * STAGGER_MS + COUNT_MS + 100;
-    setElapsed(0);
+    const hasHero = !!heroOf(slide);
+    const blockCount = slide.blocks.length;
+    const end = hasHero ? blockCount * STAGGER_MS + COUNT_MS + 100 : blockCount * STAGGER_MS + 40;
+    const stepMs = hasHero ? 33 : STAGGER_MS;
     const timer = setInterval(() => {
       const e = Date.now() - start;
       if (e >= end) {
         clearInterval(timer);
-        setElapsed(Number.POSITIVE_INFINITY);
-      } else setElapsed(e);
-    }, 33);
+        setNav((cur) => (cur.index === index ? { index: cur.index, elapsed: Number.POSITIVE_INFINITY } : cur));
+      } else {
+        setNav((cur) => (cur.index === index ? { index: cur.index, elapsed: e } : cur));
+      }
+    }, stepMs);
     return () => clearInterval(timer);
-  }, [props.motion, slide]);
+  }, [props.motion, index, slide]);
 
   const quit = () => {
     props.onExit?.(shareRef.current);
@@ -599,9 +612,9 @@ export function Story(props: StoryProps) {
 
   useInput((input, key) => {
     if (input === "q" || key.escape || (key.ctrl && input === "c")) return quit();
-    if (key.rightArrow || key.return || input === " " || input === "l") return setIndex((i) => Math.min(total - 1, i + 1));
-    if (key.leftArrow || input === "h") return setIndex((i) => Math.max(0, i - 1));
-    if (input === "r" && index === total - 1) return setIndex(0);
+    if (key.rightArrow || key.return || input === " " || input === "l") return move((i) => i + 1);
+    if (key.leftArrow || input === "h") return move((i) => i - 1);
+    if (input === "r" && index === total - 1) return move(() => 0);
     if (input === "s" && props.onShare && index === total - 1 && shareRef.current.status !== "saving") {
       setShare({ status: "saving" });
       props.onShare().then(

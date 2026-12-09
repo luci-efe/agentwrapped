@@ -28,7 +28,7 @@ export async function runStory(report: WrappedReport, opts: RunStoryOptions): Pr
         final = s;
       },
     }),
-    { alternateScreen: true, exitOnCtrlC: true, patchConsole: true, maxFps: 30 },
+    { alternateScreen: true, incrementalRendering: true, exitOnCtrlC: true, patchConsole: true, maxFps: 30 },
   );
   await app.waitUntilExit();
   return final;
