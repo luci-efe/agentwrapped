@@ -1,8 +1,8 @@
 <p align="left">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="apps/web/public/logo-light.png" />
-    <img src="apps/web/public/logo-light.png" alt="Agent Wrapped" height="48" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/logo-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/logo-light.png" />
+    <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/logo-light.png" alt="Agent Wrapped" height="48" />
   </picture>
 </p>
 
@@ -13,7 +13,7 @@
 [wrapped.agenticengineering.agency](https://wrapped.agenticengineering.agency)
 
 <p align="center">
-  <img src="apps/web/public/terminal/story.gif" alt="Agent Wrapped interactive terminal story" width="760" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/terminal/story.gif" alt="Agent Wrapped interactive terminal story" width="760" />
 </p>
 
 ## Quick start (nothing to install)
@@ -51,25 +51,25 @@ It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini
 ## Share card deck
 
 <p align="center">
-  <img src="docs/share/sample-arbitrageur-story.png" alt="Archetype card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-stack-story.png" alt="Your Stack card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-rhythm-story.png" alt="Your Rhythm card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-cutlist-story.png" alt="The Cut List card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-highlights-story.png" alt="Highlights card" width="180" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/docs/share/sample-arbitrageur-story.png" alt="Archetype card" width="180" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/docs/share/agent-wrapped-2026-stack-story.png" alt="Your Stack card" width="180" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/docs/share/agent-wrapped-2026-rhythm-story.png" alt="Your Rhythm card" width="180" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/docs/share/agent-wrapped-2026-cutlist-story.png" alt="The Cut List card" width="180" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/docs/share/agent-wrapped-2026-highlights-story.png" alt="Highlights card" width="180" />
 </p>
 
 <p align="center">
-  <img src="docs/share/sample-night-wide.png" alt="Wide X and LinkedIn card" width="520" />
-  <img src="docs/share/agent-wrapped-2026-square.png" alt="Square card" width="292" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/docs/share/sample-night-wide.png" alt="Wide X and LinkedIn card" width="520" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/docs/share/agent-wrapped-2026-square.png" alt="Square card" width="292" />
 </p>
 
 ## Inside the terminal
 
 <p align="center">
-  <img src="apps/web/public/terminal/slide-volume.png" alt="Volume slide" width="420" />
-  <img src="apps/web/public/terminal/slide-agents.png" alt="Agents slide" width="420" />
-  <img src="apps/web/public/terminal/slide-money.png" alt="Money slide" width="420" />
-  <img src="apps/web/public/terminal/slide-card.png" alt="Final card slide" width="420" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/terminal/slide-volume.png" alt="Volume slide" width="420" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/terminal/slide-agents.png" alt="Agents slide" width="420" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/terminal/slide-money.png" alt="Money slide" width="420" />
+  <img src="https://raw.githubusercontent.com/luci-efe/agentwrapped/main/apps/web/public/terminal/slide-card.png" alt="Final card slide" width="420" />
 </p>
 
 ## Common flags
@@ -115,7 +115,7 @@ Dollars are estimates at API list prices from the [LiteLLM price list](https://g
 | pi               | `~/.pi/agent/sessions/**/*.jsonl`                                  | tokens, cost, sessions, prompts, tools            |
 | oh-my-pi (`omp`) | `~/.omp/agent/sessions/**/*.jsonl`                                 | tokens, cost, sessions, prompts, tools            |
 
-Details on every log format: [docs/LOG_FORMATS.md](docs/LOG_FORMATS.md).
+Details on every log format: [docs/LOG_FORMATS.md](https://github.com/luci-efe/agentwrapped/blob/main/docs/LOG_FORMATS.md).
 
 ## Privacy
 
@@ -135,4 +135,4 @@ bun run check:staged  # run before every commit: blocks secrets, .env, logs, nod
 
 Layout: `packages/core` (parsers, pricing, analysis, roast, share card SVGs), `packages/cli` (Ink story, PNG renderer, `watch`), `apps/web` (landing page for Cloudflare Workers), `docs/`.
 
-MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](https://github.com/luci-efe/agentwrapped/blob/main/LICENSE).
