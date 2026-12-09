@@ -1,44 +1,84 @@
 # Agent Wrapped
 
-Your year with coding agents, straight in your terminal: a shareable Wrapped story, PNG cards for social media, and a cut list you can act on.
+**Your year with coding agents, straight in your terminal.** An interactive Wrapped story, a full deck of shareable PNG cards, and a concrete cut list of what to stop paying for.
 
-One command reads your local logs from Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Grok CLI, pi, and oh-my-pi (`omp`) and gives you:
-
-- an **interactive terminal story** (paged with arrow keys) covering tokens, turns, models, busiest hours, streaks, automated runs, and a roast;
-- **share cards** (`--share`): three local PNGs sized for stories (`1080×1920`), X and LinkedIn (`1200×675`), and square (`1080×1080`), plus a ready-to-paste caption;
-- a **cut list**: what to stop paying for, each line with a dollar figure and one concrete action;
-- a **live cache timer** (`watch`): whether your Claude Code prompt cache is still warm and what the next message will cost.
-
-Nothing leaves your machine. No network calls, no API key, no telemetry.
+**100% local.** Reads the logs already on your machine. No network calls, no API key, no telemetry.
 
 [wrapped.agenticengineering.agency](https://wrapped.agenticengineering.agency)
 
-## Quick start
+<p align="center">
+  <img src="apps/web/public/terminal/story.gif" alt="Agent Wrapped interactive terminal story" width="760" />
+</p>
+
+## Quick start (nothing to install)
+
+Run one command with whichever package manager you already have:
 
 ```sh
+# npm (Node 22+)
 npx agent-wrapped
-```
 
-Or with Bun:
-
-```sh
+# Bun
 bunx agent-wrapped
+
+# pnpm
+pnpm dlx agent-wrapped
+
+# Yarn (2+)
+yarn dlx agent-wrapped
 ```
 
-Requires Node 22+ or Bun.
+It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Grok CLI, pi, and oh-my-pi (`omp`)**, opens the interactive terminal story, and saves a ready-to-post PNG card deck to `~/Desktop/agent-wrapped-2026/`.
+
+## What you get
+
+- **Interactive terminal story** — page through with arrow keys: total tokens, turns, top agents & models, busiest hours, streaks, automated runs, a roast, and your cut list.
+- **Full shareable PNG deck (saved by default)** — seven high-contrast, print-sharp cards saved straight to your Desktop:
+  - **Archetype** in three social sizes: Story (`1080×1920`), X & LinkedIn (`1200×675`), and Square (`1080×1080`)
+  - **Your Stack** — top agents and top models ranked by spend and turns
+  - **Your Rhythm** — 24-hour radial clock, 7-day bar chart, best streak, and longest run
+  - **The Cut List** — total dollars left on the table and your top 4 concrete fixes
+  - **Highlights & Receipts** — total tokens, most-used prompt spotlight, and the roast
+- **The cut list** — what to stop paying for, each line with an API-price dollar figure and one concrete action.
+- **Live cache timer (`watch`)** — tells you whether your Claude Code prompt cache is still warm and what your next message will cost.
+
+## Share card deck
+
+<p align="center">
+  <img src="docs/share/sample-arbitrageur-story.png" alt="Archetype card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-stack.png" alt="Your Stack card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-rhythm.png" alt="Your Rhythm card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-cutlist.png" alt="The Cut List card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-highlights.png" alt="Highlights card" width="180" />
+</p>
+
+<p align="center">
+  <img src="docs/share/sample-night-wide.png" alt="Wide X and LinkedIn card" width="520" />
+  <img src="docs/share/agent-wrapped-2026-square.png" alt="Square card" width="292" />
+</p>
+
+## Inside the terminal
+
+<p align="center">
+  <img src="apps/web/public/terminal/slide-volume.png" alt="Volume slide" width="420" />
+  <img src="apps/web/public/terminal/slide-agents.png" alt="Agents slide" width="420" />
+  <img src="apps/web/public/terminal/slide-money.png" alt="Money slide" width="420" />
+  <img src="apps/web/public/terminal/slide-card.png" alt="Final card slide" width="420" />
+</p>
 
 ## Common flags
 
 ```sh
-npx agent-wrapped --share              # save story, wide and square PNGs + caption
 npx agent-wrapped --plan max200        # compare API value against your flat plan
 npx agent-wrapped --humans-only        # exclude sessions started by scripts, SDKs and bots
-npx agent-wrapped --redact             # hide prompt text from output and cards
-npx agent-wrapped --plain              # static summary instead of interactive story
+npx agent-wrapped --redact             # hide prompt text from terminal output and cards
+npx agent-wrapped --share ./my-cards   # save the PNG deck to a custom folder
+npx agent-wrapped --no-share           # skip saving PNG cards
+npx agent-wrapped --plain              # static summary instead of the interactive story
 npx agent-wrapped --json > wrapped.json
 npx agent-wrapped --open               # write a self-contained HTML card and open it
-npx agent-wrapped --demo               # run on synthetic data without reading your logs
-npx agent-wrapped watch                # live Claude Code cache timer
+npx agent-wrapped --demo               # preview on synthetic data without reading your logs
+npx agent-wrapped watch                # live Claude Code prompt-cache timer
 ```
 
 More options: `--year <yyyy|all>`, `--agent <list>`, `--tz <zone>`, `--no-motion`, `--no-color`, `--once` (for `watch`), `-h, --help`, `-v, --version`.
@@ -69,7 +109,11 @@ Dollars are estimates at API list prices from the [LiteLLM price list](https://g
 | pi               | `~/.pi/agent/sessions/**/*.jsonl`                                  | tokens, cost, sessions, prompts, tools            |
 | oh-my-pi (`omp`) | `~/.omp/agent/sessions/**/*.jsonl`                                 | tokens, cost, sessions, prompts, tools            |
 
-What is read, and how: [docs/LOG_FORMATS.md](docs/LOG_FORMATS.md).
+Details on every log format: [docs/LOG_FORMATS.md](docs/LOG_FORMATS.md).
+
+## Privacy
+
+Your agent logs contain prompts, code, and sometimes secrets. Agent Wrapped makes **zero** network requests, sends no telemetry, requires no account, and never uploads a single byte. Pass `--redact` if you want prompt text left off your terminal output and share cards.
 
 ## Develop
 
@@ -83,6 +127,6 @@ bun run lint
 bun run check:staged  # run before every commit: blocks secrets, .env, logs, node_modules
 ```
 
-Layout: `packages/core` (parsers, pricing, analysis, roast, share card SVG), `packages/cli` (Ink story, PNG renderer, `watch`), `apps/web` (landing page for Cloudflare Workers), `docs/`.
+Layout: `packages/core` (parsers, pricing, analysis, roast, share card SVGs), `packages/cli` (Ink story, PNG renderer, `watch`), `apps/web` (landing page for Cloudflare Workers), `docs/`.
 
 MIT License. See [LICENSE](LICENSE).

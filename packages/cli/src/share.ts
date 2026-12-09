@@ -3,14 +3,26 @@
 // Prints nothing: the CLI decides what to say.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { renderShareSvg, SHARE_FORMATS, type ShareFormat, shareFacts, type WrappedReport } from "@agentwrapped/core";
+import {
+  DECK_CARDS,
+  DECK_SIZE,
+  type DeckCardKind,
+  renderDeckCardSvg,
+  renderShareSvg,
+  SHARE_FORMATS,
+  type ShareFormat,
+  shareFacts,
+  type WrappedReport,
+} from "@agentwrapped/core";
 import { buildCaption, shareLinks } from "./share/caption";
 import { svgToPng } from "./share/render";
 import { copyPngToClipboard, defaultShareDir, openUrl } from "./share/system";
 
 export interface ShareOptions {
-  /** Folder for the PNGs. Default: ~/Desktop when it exists, else the current directory. */
+  /** Folder for the PNGs. Default: ~/Desktop/agent-wrapped-<year> when Desktop exists, else ./agent-wrapped-<year>. */
   dir?: string;
+  /** Override home directory used to resolve Desktop. */
+  home?: string;
   /** Leave anything that mentions a prompt off the cards and caption. */
   redact?: boolean;
   /** Open the X and LinkedIn share pages in the browser. */
@@ -30,7 +42,7 @@ export interface ShareResult {
 
 export const SHARE_ORDER: ShareFormat[] = ["story", "wide", "square"];
 
-export function shareFileName(r: WrappedReport, format: ShareFormat): string {
+export function shareFileName(r: WrappedReport, format: ShareFormat | DeckCardKind): string {
   return `agent-wrapped-${r.year ?? "all"}-${format}.png`;
 }
 
@@ -40,13 +52,21 @@ export async function writeShareImages(report: WrappedReport, opts: ShareOptions
   // design/products/agentwrapped-share.md: no number to show, no card.
   if (!shareFacts(report, { redact: opts.redact }).hero) return { files: [], caption, links, clipboard: null };
 
-  const dir = resolve(opts.dir ?? defaultShareDir());
+  const dir = resolve(opts.dir ?? defaultShareDir(opts.home, process.cwd(), report.year));
   mkdirSync(dir, { recursive: true });
   const files: string[] = [];
   for (const format of SHARE_ORDER) {
     const { width, height } = SHARE_FORMATS[format];
     const png = await svgToPng(renderShareSvg(report, format, { redact: opts.redact }), width, height);
     const file = join(dir, shareFileName(report, format));
+    writeFileSync(file, png);
+    files.push(file);
+  }
+  for (const kind of DECK_CARDS) {
+    const svg = renderDeckCardSvg(report, kind, { redact: opts.redact });
+    if (!svg) continue;
+    const png = await svgToPng(svg, DECK_SIZE.width, DECK_SIZE.height);
+    const file = join(dir, shareFileName(report, kind));
     writeFileSync(file, png);
     files.push(file);
   }

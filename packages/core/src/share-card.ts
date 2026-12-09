@@ -146,7 +146,7 @@ export function pickPersona(r: WrappedReport): Persona {
 // Number formats (spec section 1)
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const ok = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 
 /** $4,218 from $10 up (whole dollars), $7.40 below. Callers never pass 0. */
@@ -402,7 +402,7 @@ export function shareTextWidth(s: string, size: number, weight: ShareWeight, opt
 }
 
 /** Largest whole size from max down to min at which s fits maxWidth, or null. */
-function fitSize(s: string, maxWidth: number, max: number, min: number, weight: ShareWeight, spacingEm = 0): number | null {
+export function fitSize(s: string, maxWidth: number, max: number, min: number, weight: ShareWeight, spacingEm = 0): number | null {
   for (let size = max; size >= min; size--) {
     if (shareTextWidth(s, size, weight, { spacing: size * spacingEm }) <= maxWidth) return size;
   }
@@ -410,7 +410,7 @@ function fitSize(s: string, maxWidth: number, max: number, min: number, weight: 
 }
 
 /** Greedy word wrap by measured width. Null when it needs more than maxLines or a word is wider than a line. */
-function wrapLines(text: string, size: number, weight: ShareWeight, maxWidth: number, maxLines: number): string[] | null {
+export function wrapLines(text: string, size: number, weight: ShareWeight, maxWidth: number, maxLines: number): string[] | null {
   // Keep a number with the word after it ("1,178 times").
   const words = text
     .replace(/(\d) (?=\S)/g, "$1 ")
@@ -432,7 +432,7 @@ function wrapLines(text: string, size: number, weight: ShareWeight, maxWidth: nu
 }
 
 /** wrapLines, then narrower until just before it needs another line, so the last line is not one lonely word. */
-function wrapBalanced(text: string, size: number, weight: ShareWeight, maxWidth: number, maxLines: number): string[] | null {
+export function wrapBalanced(text: string, size: number, weight: ShareWeight, maxWidth: number, maxLines: number): string[] | null {
   const lines = wrapLines(text, size, weight, maxWidth, maxLines);
   if (!lines || lines.length < 2 || shareTextWidth(lines[lines.length - 1], size, weight) > maxWidth * 0.35) return lines;
   let best = lines;

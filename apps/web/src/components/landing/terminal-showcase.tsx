@@ -14,20 +14,29 @@ const SLIDES = [
   { src: "/terminal/slide-money.png", caption: "What it would cost at API prices" },
   { src: "/terminal/slide-card.png", caption: "The card you post" },
 ]
-/** Share images rendered by --share, copied from docs/share/ (synthetic data only). */
+/** Share images saved by default, copied from docs/share/ (synthetic data only). */
 const SHARE: { src: string; caption: string; width: number; height: number }[] = [
-  { src: "/share/story.png", caption: "Story (1080×1920): Arbitrageur", width: 1080, height: 1920 },
+  { src: "/share/story.png", caption: "Archetype (Story)", width: 1080, height: 1920 },
+  { src: "/share/agent-wrapped-2026-stack.png", caption: "Your Stack", width: 1080, height: 1920 },
+  { src: "/share/agent-wrapped-2026-rhythm.png", caption: "Your Rhythm", width: 1080, height: 1920 },
+  { src: "/share/agent-wrapped-2026-cutlist.png", caption: "The Cut List", width: 1080, height: 1920 },
   {
-    src: "/share/wide.png",
-    caption: "X & LinkedIn (1200×675): Night Shift",
-    width: 1200,
-    height: 675,
+    src: "/share/agent-wrapped-2026-highlights.png",
+    caption: "Highlights & Receipts",
+    width: 1080,
+    height: 1920,
   },
   {
     src: "/share/square.png",
-    caption: "Square (1080×1080): Marathoner",
+    caption: "Square (1080×1080)",
     width: 1080,
     height: 1080,
+  },
+  {
+    src: "/share/wide.png",
+    caption: "X & LinkedIn (1200×675)",
+    width: 1200,
+    height: 675,
   },
 ]
 
@@ -66,9 +75,9 @@ export function TerminalShowcase() {
       {SHARE.length ? (
         <div className="grid gap-5">
           <h3 className="text-2xl font-extrabold tracking-tight md:text-3xl">
-            What <code className="text-[0.85em]">--share</code> saves
+            The share deck saved automatically
           </h3>
-          <div className="grid items-start gap-6 sm:grid-cols-3">
+          <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {SHARE.map((s) => (
               <figure key={s.src} className="grid gap-3">
                 <img

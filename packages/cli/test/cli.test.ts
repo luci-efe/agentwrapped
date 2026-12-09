@@ -113,11 +113,29 @@ test("the static summary has the plan, automated and range lines", () => {
 test("help names npx agent-wrapped and the new flags", () => {
   const r = run(["--help"], tempHome());
   expect(r.code).toBe(0);
-  for (const s of ["npx agent-wrapped", "--plan", "--humans-only", "--share", "--no-motion", "--plain"]) expect(r.out).toContain(s);
+  for (const s of ["npx agent-wrapped", "--plan", "--humans-only", "--share", "--no-share", "--no-motion", "--plain"])
+    expect(r.out).toContain(s);
 });
 
-test("--share <dir> writes the cards there", () => {
+test("default run saves the full card deck; --no-share skips it; --share <dir> overrides the folder", () => {
   const home = tempHome();
+  const def = Bun.spawnSync([process.execPath, CLI, "--demo"], {
+    cwd: home,
+    env: { ...process.env, AGENTWRAPPED_HOME: home, NO_COLOR: "1", PATH: "/nonexistent" },
+  });
+  expect(def.exitCode).toBe(0);
+  const defDir = join(home, "agent-wrapped-2026");
+  expect(existsSync(defDir)).toBe(true);
+  expect(readdirSync(defDir).filter((f) => f.endsWith(".png")).length).toBe(7);
+
+  const homeNoShare = tempHome();
+  const ns = Bun.spawnSync([process.execPath, CLI, "--demo", "--no-share"], {
+    cwd: homeNoShare,
+    env: { ...process.env, AGENTWRAPPED_HOME: homeNoShare, NO_COLOR: "1", PATH: "/nonexistent" },
+  });
+  expect(ns.exitCode).toBe(0);
+  expect(existsSync(join(homeNoShare, "agent-wrapped-2026"))).toBe(false);
+
   const dir = join(home, "cards");
   const p = Bun.spawnSync([process.execPath, CLI, "--demo", "--share", dir], {
     cwd: home,
@@ -127,6 +145,6 @@ test("--share <dir> writes the cards there", () => {
   const out = p.stdout.toString();
   expect(p.exitCode).toBe(0);
   const pngs = readdirSync(dir).filter((f) => f.endsWith(".png"));
-  expect(pngs.length).toBe(3);
+  expect(pngs.length).toBe(7);
   expect(out).toContain("AGENT WRAPPED 2026");
 });

@@ -100,10 +100,11 @@ describe("files and system helpers", () => {
     expect(shareFileName({ ...r, year: null }, "wide")).toBe("agent-wrapped-all-wide.png");
   });
 
-  test("default folder: Desktop when it exists, else the cwd", () => {
+  test("default folder: Desktop/agent-wrapped-<year> when Desktop exists, else cwd/agent-wrapped-<year>", () => {
     const home = mkdtempSync(join(tmpdir(), "aw-home-"));
     try {
-      expect(defaultShareDir(home, "/some/cwd")).toBe("/some/cwd");
+      expect(defaultShareDir(home, "/some/cwd", 2026)).toBe("/some/cwd/agent-wrapped-2026");
+      expect(defaultShareDir(home, "/some/cwd", null)).toBe("/some/cwd/agent-wrapped");
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -122,7 +123,7 @@ describe("files and system helpers", () => {
 });
 
 describe.skipIf(!canvasOk)("PNG render (needs @napi-rs/canvas)", () => {
-  test("writes three PNGs at their sizes, returns caption and links, touches no clipboard", async () => {
+  test("writes the full PNG deck at their sizes, returns caption and links, touches no clipboard", async () => {
     const dir = mkdtempSync(join(tmpdir(), "aw-share-"));
     try {
       const res = await writeShareImages(demoReport(), { dir, clipboard: false });
@@ -130,12 +131,20 @@ describe.skipIf(!canvasOk)("PNG render (needs @napi-rs/canvas)", () => {
         "agent-wrapped-2026-story.png",
         "agent-wrapped-2026-wide.png",
         "agent-wrapped-2026-square.png",
+        "agent-wrapped-2026-stack.png",
+        "agent-wrapped-2026-rhythm.png",
+        "agent-wrapped-2026-cutlist.png",
+        "agent-wrapped-2026-highlights.png",
       ]);
       const sizes = res.files.map((f) => pngSize(readFileSync(f)));
       expect(sizes).toEqual([
         { width: 1080, height: 1920 },
         { width: 1200, height: 675 },
         { width: 1080, height: 1080 },
+        { width: 1080, height: 1920 },
+        { width: 1080, height: 1920 },
+        { width: 1080, height: 1920 },
+        { width: 1080, height: 1920 },
       ]);
       for (const f of res.files) expect(readFileSync(f).subarray(1, 4).toString("latin1")).toBe("PNG");
       expect(res.caption).toContain("npx agent-wrapped");

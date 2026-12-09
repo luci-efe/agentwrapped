@@ -12,6 +12,8 @@ export const site = {
   /** The npm name lives in @agentwrapped/core (it is not final); every command on the page derives from it. */
   npx: `npx ${PACKAGE_NAME}`,
   bunx: `bunx ${PACKAGE_NAME}`,
+  pnpm: `pnpm dlx ${PACKAGE_NAME}`,
+  yarn: `yarn dlx ${PACKAGE_NAME}`,
   nav: [
     { href: "#how", label: "How it works" },
     { href: "#agents", label: "Agents" },

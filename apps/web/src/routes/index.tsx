@@ -126,10 +126,10 @@ function Home() {
               Arrow keys move through the story: how much you ran, when, on which models, what it
               would have cost at API prices, the roast and the cut list.
             </Step>
-            <Step keys={<Key label="S">S</Key>} title="Save the images">
-              Press <Kbd>s</Kbd> on any slide, or run with{" "}
-              <code className="whitespace-nowrap text-foreground">--share</code>. Story, X and
-              square PNGs land on your Desktop. You post them, nothing else does.
+            <Step keys={<Key label="S">S</Key>} title="Share the deck">
+              Your PNG card deck (archetype, stack, rhythm, cut list and highlights) saves
+              automatically to your Desktop; press <Kbd>s</Kbd> anytime to re-save. You post them,
+              nothing else does.
             </Step>
           </ol>
         </div>

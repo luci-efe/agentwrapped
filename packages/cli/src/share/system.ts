@@ -4,15 +4,16 @@ import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-/** ~/Desktop when it exists, else the current directory. */
-export function defaultShareDir(home = homedir(), cwd = process.cwd()): string {
+/** ~/Desktop/agent-wrapped-<year> when Desktop exists, else <cwd>/agent-wrapped-<year>. */
+export function defaultShareDir(home = homedir(), cwd = process.cwd(), year?: number | null): string {
+  const folder = year ? `agent-wrapped-${year}` : "agent-wrapped";
   const desk = join(home, "Desktop");
   try {
-    if (existsSync(desk) && statSync(desk).isDirectory()) return desk;
+    if (existsSync(desk) && statSync(desk).isDirectory()) return join(desk, folder);
   } catch {
     // fall through
   }
-  return cwd;
+  return join(cwd, folder);
 }
 
 const run = (cmd: string, args: string[]) =>

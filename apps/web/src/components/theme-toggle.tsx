@@ -1,17 +1,15 @@
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
+import { MoonIcon, SunIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { type Theme, useTheme } from "./theme-provider"
+import { useTheme } from "./theme-provider"
 
-const order: Theme[] = ["light", "dark", "system"]
-const label: Record<Theme, string> = { light: "Light", dark: "Dark", system: "System" }
-
-/** One button that cycles light, dark, system. The label says the current state and the next one. */
+/** One button that toggles between light and dark. */
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-  const next = order[(order.indexOf(theme) + 1) % order.length]
-  const Icon = theme === "light" ? SunIcon : theme === "dark" ? MoonIcon : MonitorIcon
-  const text = `Theme: ${label[theme]}. Switch to ${label[next].toLowerCase()}`
+  const { resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
+  const next = isDark ? "light" : "dark"
+  const Icon = isDark ? MoonIcon : SunIcon
+  const text = isDark ? "Switch to light mode" : "Switch to dark mode"
   return (
     <Tooltip>
       <TooltipTrigger

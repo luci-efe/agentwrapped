@@ -40,7 +40,8 @@ Options
   --plan <plan>       What you pay flat, to set against API prices: max200, max100, pro, plus,
                       chatgpt-pro, cursor-pro, a comma list ("max200,plus") or a monthly figure ("$150")
   --humans-only       Leave out sessions started by scripts, SDKs and bots
-  --share [dir]       Save three share images (story, wide, square) and print a caption
+  --share [dir]       Folder for the share PNG deck (default: ~/Desktop/agent-wrapped-<year>)
+  --no-share          Skip saving share PNGs
   --json              Print the report as JSON
   --open              Write a self-contained HTML card and open it
   --out <file>        Where --open writes the HTML (default: ./agentwrapped-card-<year>.html)
@@ -65,6 +66,7 @@ async function main() {
       plan: { type: "string" },
       "humans-only": { type: "boolean" },
       share: { type: "boolean" },
+      "no-share": { type: "boolean" },
       "share-dir": { type: "string" },
       plain: { type: "boolean" },
       "no-motion": { type: "boolean" },
@@ -142,10 +144,11 @@ async function main() {
 
   const redact = !!values.redact;
   const shareDir = values["share-dir"];
+  const shouldShare = !values["no-share"];
   let lastShare: ShareResult | null = null;
   const save = async () => {
     const mod = await loadShare();
-    const res = await mod.writeShareImages(report, { dir: shareDir, redact });
+    const res = await mod.writeShareImages(report, { dir: shareDir, home, redact });
     lastShare = res;
     return { ...res, dir: res.files[0] ? displayDir(res.files[0]) : "" };
   };
@@ -156,7 +159,7 @@ async function main() {
     !!process.stdout.isTTY && !!process.stdin.isTTY && !values.plain && !values["no-color"] && level > 0 && hasStory(report);
   if (interactive) {
     let initial: ShareState | undefined;
-    if (values.share) {
+    if (shouldShare) {
       try {
         const shared = await save();
         initial = shared.files.length ? { status: "done", files: shared.files, dir: shared.dir } : { status: "empty" };
@@ -173,17 +176,22 @@ async function main() {
     if (lastShare && final.status === "done") printCaption(lastShare, s);
   } else {
     console.log(renderTerminal(report, s, process.stdout.columns || 80));
-    if (values.share) {
+    if (shouldShare) {
       try {
         const res = await save();
-        if (!res.files.length) console.log(`  ${s.muted("Nothing to put on a card yet, so no images were saved.")}`);
-        else {
+        if (res.files.length) {
           printSaved(res.files, s);
           printCaption(res, s);
+        } else if (values.share) {
+          console.log(`  ${s.muted("Nothing to put on a card yet, so no images were saved.")}`);
         }
       } catch (e) {
-        console.error(`agentwrapped: could not save share images. ${errorLine(e)}`);
-        process.exitCode = 1;
+        if (values.share) {
+          console.error(`agentwrapped: could not save share images. ${errorLine(e)}`);
+          process.exitCode = 1;
+        } else {
+          console.error(`  ${s.muted(`Could not save share images: ${errorLine(e)}`)}`);
+        }
       }
     }
   }
@@ -204,7 +212,7 @@ async function main() {
 interface ShareModule {
   writeShareImages(
     report: WrappedReport,
-    opts: { dir?: string; redact?: boolean; open?: boolean },
+    opts: { dir?: string; home?: string; redact?: boolean; open?: boolean },
   ): Promise<{ files: string[]; caption: string; links: { x: string; linkedin: string }; clipboard?: string | null }>;
 }
 
@@ -235,7 +243,7 @@ function closingLine(r: WrappedReport, s: ReturnType<typeof styles>): string {
   if (r.totals.cost > 0) bits.push(`${shareDollars(r.totals.cost)} at API prices`);
   if (r.totals.turns > 0) bits.push(`${r.totals.turns.toLocaleString("en-US")} turns`);
   const head = `  ${s.bold(`Agent Wrapped${r.year ? ` ${r.year}` : ""}`)}${bits.length ? s.muted(`: ${bits.join(", ")}.`) : ""}`;
-  return `${head}\n  ${s.muted("--plain prints the full summary and cut list. --share saves the cards.")}`;
+  return `${head}\n  ${s.muted("--plain prints the full summary and cut list. --no-share skips saving PNGs.")}`;
 }
 
 function printSaved(files: string[], s: ReturnType<typeof styles>) {

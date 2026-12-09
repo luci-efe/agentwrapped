@@ -4,21 +4,23 @@ import { toast } from "sonner"
 import { site } from "@/site"
 
 const RUNNERS = [
-  { id: "npx", label: "npx", hint: "Node 22+", command: site.npx },
-  { id: "bunx", label: "bunx", hint: "Bun", command: site.bunx },
+  { id: "npx", label: "npx", hint: "Needs Node 22 or newer.", command: site.npx },
+  { id: "bunx", label: "bunx", hint: "Needs Bun.", command: site.bunx },
+  { id: "pnpm", label: "pnpm", hint: "Needs pnpm.", command: site.pnpm },
+  { id: "yarn", label: "yarn", hint: "Needs Yarn 2 or newer.", command: site.yarn },
 ] as const
 type Runner = (typeof RUNNERS)[number]["id"]
 
 /** The flags that matter, in the order people reach for them. */
 const FLAGS = [
-  { flag: "--share", what: "Saves story, X and square PNGs to your Desktop." },
   {
     flag: "--plan max200",
     what: "Puts the API-price total next to your flat subscription, here Claude Max at $200 a month.",
   },
   { flag: "--humans-only", what: "Leaves out sessions that scripts, SDKs and bots started." },
-  { flag: "--json", what: "Prints the whole report as JSON instead of the story." },
   { flag: "--redact", what: "Hides your prompt text, so nothing you typed shows up in an image." },
+  { flag: "--no-share", what: "Skips saving the PNG share card deck to your Desktop." },
+  { flag: "--json", what: "Prints the whole report as JSON instead of the story." },
 ] as const
 
 /**
@@ -35,7 +37,8 @@ export function CommandBuilder() {
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const base = RUNNERS.find((r) => r.id === runner)?.command ?? site.npx
+  const activeRunner = RUNNERS.find((r) => r.id === runner) ?? RUNNERS[0]
+  const base = activeRunner.command
   // Flags keep the list order, whatever order they were tapped in.
   const chosen = FLAGS.filter((f) => flags.includes(f.flag)).map((f) => f.flag)
   const command = [base, ...chosen].join(" ")
@@ -80,7 +83,7 @@ export function CommandBuilder() {
             ))}
           </div>
           <span className="text-sm text-muted-foreground">
-            {runner === "npx" ? "Needs Node 22 or newer." : "Needs Bun."} Nothing to install.
+            {activeRunner.hint} Nothing to install.
           </span>
         </fieldset>
 

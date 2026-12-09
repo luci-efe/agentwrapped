@@ -35,6 +35,7 @@ export {
   shareModelName,
   shareTextWidth,
 } from "./share-card";
+export { DECK_CARDS, DECK_SIZE, type DeckCardKind, renderDeckCardSvg } from "./share-deck";
 export { claudeDirs } from "./sources/claude";
 export { codexDirs } from "./sources/codex";
 export { loadDataset, type ScanOptions } from "./sources/index";
