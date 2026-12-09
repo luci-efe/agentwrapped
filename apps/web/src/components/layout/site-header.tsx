@@ -31,10 +31,23 @@ export function SiteHeader() {
       <div className="container-page flex h-14 items-center gap-4">
         <Link
           to="/"
-          className="-mx-2 flex h-11 items-center gap-2.5 rounded-md px-2 font-heading text-lg font-extrabold tracking-tight"
+          aria-label={site.name}
+          className="-mx-2 flex h-11 items-center rounded-md px-2"
         >
-          <Mark />
-          {site.name}
+          <img
+            src="/logo-light.png"
+            alt={site.name}
+            width={877}
+            height={128}
+            className="h-7 w-auto dark:hidden"
+          />
+          <img
+            src="/logo-dark.png"
+            alt={site.name}
+            width={877}
+            height={128}
+            className="hidden h-7 w-auto dark:block"
+          />
         </Link>
         <nav aria-label="Main" className="ml-auto hidden md:block">
           <ul className="flex items-center gap-1">
@@ -54,12 +67,7 @@ export function SiteHeader() {
   )
 }
 
-/** The brand mark: a struck-through bar, the cut list in one glyph. */
+/** The brand mark: the magenta terminal squircle icon. */
 export function Mark({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden className={className}>
-      <rect width="20" height="20" rx="5" className="fill-primary" />
-      <rect x="4" y="9" width="12" height="2.5" rx="1.25" className="fill-primary-foreground" />
-    </svg>
-  )
+  return <img src="/icon.png" alt="" aria-hidden width={512} height={512} className={className} />
 }

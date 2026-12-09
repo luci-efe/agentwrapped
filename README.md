@@ -1,4 +1,10 @@
-# Agent Wrapped
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="apps/web/public/logo-light.png" />
+    <img src="apps/web/public/logo-light.png" alt="Agent Wrapped" height="48" />
+  </picture>
+</p>
 
 **Your year with coding agents, straight in your terminal.** An interactive Wrapped story, a full deck of shareable PNG cards, and a concrete cut list of what to stop paying for.
 
