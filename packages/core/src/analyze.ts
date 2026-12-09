@@ -58,6 +58,32 @@ export function activeMs(times: number[]): number {
   return ms;
 }
 
+const DAY_MS = 24 * 3.6e6;
+
+/**
+ * The most active time inside any window of windowMs (default 24 hours). A session someone leaves open for a week
+ * and keeps resuming has days of active time in total, but nobody sits for more than a day: this is the figure
+ * "longest session" and "hours in one sitting" mean. Gaps of 30 minutes or more never count, as in activeMs.
+ */
+export function longestActiveMs(times: number[], windowMs = DAY_MS): number {
+  const t = [...times].sort((a, b) => a - b);
+  let best = 0,
+    run = 0,
+    lo = 1;
+  for (let hi = 1; hi < t.length; hi++) {
+    const g = t[hi] - t[hi - 1];
+    if (g < ACTIVE_GAP) run += g;
+    // Keep only gaps that start inside the window ending at t[hi].
+    while (lo <= hi && t[lo - 1] < t[hi] - windowMs) {
+      const dropped = t[lo] - t[lo - 1];
+      if (dropped < ACTIVE_GAP) run -= dropped;
+      lo++;
+    }
+    if (run > best) best = run;
+  }
+  return Math.min(best, windowMs);
+}
+
 /**
  * Dollars for one turn: the list price when we have one, else the cost the harness recorded,
  * else null (unpriced: counted as $0, so totals are a floor).
@@ -192,7 +218,7 @@ export function analyze(dsIn: Dataset, opts: AnalyzeOptions = {}): WrappedReport
     if (!t.sidechain) turnsBySession.set(sessionKey(t.agent, t.sessionId), (turnsBySession.get(sessionKey(t.agent, t.sessionId)) ?? 0) + 1);
   const sessionStats = (s: SessionMeta) => {
     const start = minOf(s.times);
-    return { s, hours: activeMs(s.times) / 3.6e6, start, date: clock(start).date };
+    return { s, hours: longestActiveMs(s.times) / 3.6e6, start, date: clock(start).date };
   };
   const hStats = hSessions.map(sessionStats);
   let longest: WrappedReport["longestSession"] = null;
@@ -355,7 +381,10 @@ function repoStats(sessions: SessionMeta[], turns: Turn[]): WrappedReport["repos
   }
   // Share of the turns whose project we know, so harnesses that don't log a directory don't dilute it.
   if (!known) return null;
-  return { count, topShare: Math.max(...perCwd.values()) / known };
+  // Projects that carried real work: at least 1% of the known turns and 20 turns. Worktrees, scratch folders and
+  // one-off directories make the raw count balloon (hundreds for a heavy user), so archetypes use this one.
+  const active = [...perCwd.values()].filter((n) => n >= 20 && n / known >= 0.01).length;
+  return { count, active, topShare: Math.max(...perCwd.values()) / known };
 }
 
 /**

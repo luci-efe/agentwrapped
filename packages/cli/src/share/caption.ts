@@ -16,7 +16,7 @@ export function buildCaption(r: WrappedReport, opts: { redact?: boolean } = {}):
     const back = /Got ([\d.]+×) back/.exec(f.badge[0]);
     if (back) facts.push(`${back[1]} what I paid`);
   }
-  const lead = `${when} with coding agents: ${f.persona.name}.`;
+  const lead = `${when} with coding agents: ${f.persona.name}${f.traits.length ? ` (${f.traits.join(", ")})` : ""}.`;
   const body = facts.length ? ` ${facts.join(", ")}.` : "";
   return `${lead}${body} Wrapped offline with ${SHARE_RUN}`;
 }

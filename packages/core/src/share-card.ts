@@ -9,6 +9,10 @@
  */
 import { AGENT_LABEL, esc } from "./card";
 import { PACKAGE_NAME } from "./name";
+import { type Persona, pickPersona } from "./persona";
+
+export type { Persona } from "./persona";
+
 import type { WrappedReport } from "./report";
 
 export type ShareFormat = "story" | "wide" | "square";
@@ -27,9 +31,21 @@ export const SHARE_SANS = "'Bricolage Grotesque Variable', 'Bricolage Grotesque'
 export const SHARE_MONO = "'Geist Mono Variable', 'Geist Mono', ui-monospace, Menlo, monospace";
 
 // ---------------------------------------------------------------------------------------------------------
-// Themes and archetypes (design/products/agentwrapped-share.md section 2; picker from design/cards/personas.ts)
+// Themes (design/products/agentwrapped-share.md section 2). Archetypes and their scoring live in persona.ts.
 
-export type ShareThemeId = "nocturne" | "daybreak" | "overclock" | "fleet" | "trail" | "sunday" | "studio";
+export type ShareThemeId =
+  | "nocturne"
+  | "daybreak"
+  | "overclock"
+  | "fleet"
+  | "trail"
+  | "sunday"
+  | "studio"
+  | "prism"
+  | "metronome"
+  | "sprint"
+  | "switchboard"
+  | "anchor";
 
 export interface ShareTheme {
   /** Card field. */
@@ -54,93 +70,16 @@ export const SHARE_THEMES: Record<ShareThemeId, ShareTheme> = {
   trail: { bg: "#0c3a2d", ink: "#ebfff5", muted: "#9fcab7", pop: "#ff8a3d", onPop: "#0c3a2d", shape: "#144f3d" },
   sunday: { bg: "#ffd84d", ink: "#1b1400", muted: "#5a4700", pop: "#6a1fff", onPop: "#ffffff", shape: "#f2b600" },
   studio: { bg: "#161214", ink: "#f7f0f0", muted: "#b3a7a9", pop: "#ff5c82", onPop: "#161214", shape: "#3d2f34" },
+  // Placeholders for the v2 archetypes (Polyglot, Regular, Sprinter, Juggler, Loyalist) until QW Diseño's
+  // docs/archetype-v2-design.md lands. Contrast floors are checked in share-card.test.ts.
+  prism: { bg: "#0b5c63", ink: "#f2fffd", muted: "#b5e3e0", pop: "#ffb23d", onPop: "#2a1700", shape: "#11727a" },
+  metronome: { bg: "#f3f0e6", ink: "#1a1a1a", muted: "#55524a", pop: "#c2255c", onPop: "#ffffff", shape: "#e2dccb" },
+  sprint: { bg: "#ff7a45", ink: "#120400", muted: "#3d0e00", pop: "#1d1a5e", onPop: "#ffffff", shape: "#ff9466" },
+  switchboard: { bg: "#2b2d42", ink: "#f8f9fb", muted: "#b9bdd0", pop: "#7ef0c4", onPop: "#10261d", shape: "#3d4060" },
+  anchor: { bg: "#6b0f1a", ink: "#fff3f0", muted: "#f0b9b0", pop: "#ffd166", onPop: "#3a0a10", shape: "#84202c" },
 };
 
-export interface Persona {
-  id: string;
-  /** Archetype name, set huge. The renderer breaks it after "The". */
-  name: string;
-  /** One dry line about the habit, never about the person. */
-  line: string;
-  theme: ShareThemeId;
-}
-
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-
-export function personaSignals(r: WrappedReport) {
-  const hourTotal = Math.max(1, sum(r.hours));
-  const at = (hs: number[]) => sum(hs.map((h) => r.hours[h] ?? 0)) / hourTotal;
-  const weekTotal = Math.max(1, sum(r.weekdays));
-  const turns = r.totals.turns > 0 ? r.totals.turns : Number.POSITIVE_INFINITY;
-  return {
-    night: at([22, 23, 0, 1, 2, 3]),
-    morning: at([5, 6, 7, 8]),
-    weekend: ((r.weekdays[5] ?? 0) + (r.weekdays[6] ?? 0)) / weekTotal,
-    automated: r.humansOnly ? 0 : (r.automated?.turns ?? 0) / turns,
-    agents: r.agents.filter((a) => a.turns > 0).length,
-    ratio: r.plan && r.plan.paid > 0 ? r.totals.cost / r.plan.paid : 0,
-    longest: r.longestSession?.activeHours ?? 0,
-    busiest: sum(r.hours) > 0 ? r.busiest.hour : null,
-  };
-}
-
-/** First match wins; the rarest, most postable archetypes come first. */
-export function pickPersona(r: WrappedReport): Persona {
-  const s = personaSignals(r);
-  const allTime = r.year === null;
-  if (s.automated >= 0.35)
-    return {
-      id: "conductor",
-      name: "The Conductor",
-      line: allTime ? "You didn't write code. You ran a fleet." : "You didn't write code this year. You ran a fleet.",
-      theme: "fleet",
-    };
-  if (s.ratio >= 5) {
-    const times = formatRatio(s.ratio);
-    return {
-      id: "arbitrageur",
-      name: "The Arbitrageur",
-      line: `Your plan paid for itself ${times} times over. The house noticed.`,
-      theme: "overclock",
-    };
-  }
-  if (s.night >= 0.3 || (s.busiest !== null && (s.busiest >= 22 || s.busiest <= 3)))
-    return {
-      id: "night-shift",
-      name: "The Night Shift",
-      line: "Your best ideas showed up after 10 pm. So did your agents.",
-      theme: "nocturne",
-    };
-  if (s.morning >= 0.22 || (s.busiest !== null && s.busiest >= 5 && s.busiest <= 8))
-    return { id: "early-commit", name: "The Early Commit", line: "Shipping before the coffee kicked in.", theme: "daybreak" };
-  if (s.agents >= 3)
-    return {
-      id: "polyglot",
-      name: "The Polyglot",
-      line: `${s.agents} agents, one keyboard. None of them know about the others.`,
-      theme: "fleet",
-    };
-  if (s.longest >= 6)
-    return {
-      id: "marathoner",
-      name: "The Marathoner",
-      line: `${hoursValue(s.longest)} hours in one sitting. The agent never asked for a break.`,
-      theme: "trail",
-    };
-  if (s.weekend >= 0.3)
-    return {
-      id: "weekend",
-      name: "The Weekend Shipper",
-      line: "Weekdays were for meetings. Saturdays were for shipping.",
-      theme: "sunday",
-    };
-  return {
-    id: "steady",
-    name: "The Steady Hand",
-    line: allTime ? "Same terminal, same hours. Quietly relentless." : "Same terminal, same hours, all year. Quietly relentless.",
-    theme: "studio",
-  };
-}
 
 // ---------------------------------------------------------------------------------------------------------
 // Number formats (spec section 1)
@@ -249,6 +188,8 @@ export interface ShareFacts {
   theme: ShareTheme;
   /** "Agent Wrapped 2026" (no year for an all-time report). */
   kicker: string;
+  /** Secondary trait badges ("Night Owl", "Multi-Tool"), strongest first, at most two. */
+  traits: string[];
   year: number | null;
   /** The one sentence, longest first preference: roast lines that pass the filters, then the persona line. */
   sentences: string[];
@@ -354,6 +295,7 @@ export function shareFacts(r: WrappedReport, opts: { redact?: boolean } = {}): S
     persona,
     theme,
     kicker: r.year ? `Agent Wrapped ${r.year}` : "Agent Wrapped",
+    traits: persona.traits.map((t) => t.label),
     year: r.year,
     sentences,
     hero,
@@ -548,8 +490,23 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
       `<text x="${num(x)}" y="${num(y)}" font-family="${a.mono ? SHARE_MONO : SHARE_SANS}" font-size="${a.size}" font-weight="${a.weight}" fill="${a.fill}"${a.anchor && a.anchor !== "start" ? ` text-anchor="${a.anchor}"` : ""}${a.spacing ? ` letter-spacing="${num(a.spacing)}"` : ""}>${esc(s)}</text>`,
     );
 
-  // Kicker.
-  text(P, L.kicker.y, f.kicker, { size: L.kicker.size, weight: 700, fill: t.muted });
+  // Kicker, then the traits on the same line in ink ("Agent Wrapped 2026 · Night Owl · Multi-Tool"). Two traits if
+  // they fit at the kicker size, else one, else the kicker alone.
+  const kickerW = L.name.width;
+  let traitText = "";
+  for (let n = f.traits.length; n > 0; n--) {
+    const s = f.traits
+      .slice(0, n)
+      .map((x) => ` · ${x}`)
+      .join("");
+    if (shareTextWidth(f.kicker + s, L.kicker.size, 700) <= kickerW) {
+      traitText = s;
+      break;
+    }
+  }
+  out.push(
+    `<text x="${P}" y="${L.kicker.y}" font-family="${SHARE_SANS}" font-size="${L.kicker.size}" font-weight="700" fill="${t.muted}">${esc(f.kicker)}${traitText ? `<tspan fill="${t.ink}">${esc(traitText)}</tspan>` : ""}</text>`,
+  );
 
   // Archetype, two lines, broken after "The". Both lines share one size; -3% tracking.
   // Measure without tracking credit because some SVG rasterizers ignore negative letter-spacing.
@@ -668,7 +625,13 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
   text(P, L.footer.y, SHARE_RUN, { size: L.footer.command, weight: 500, fill: t.muted, mono: true });
   if (L.footer.url) text(W - P, L.footer.y, SHARE_URL, { size: L.footer.url, weight: 600, fill: t.muted, anchor: "end" });
 
-  const aria = [f.kicker, f.persona.name, sentence?.join(" "), f.hero ? `${f.hero.value} ${f.hero.label}` : null]
+  const aria = [
+    f.kicker,
+    f.persona.name,
+    f.traits.length ? f.traits.join(", ") : null,
+    sentence?.join(" "),
+    f.hero ? `${f.hero.value} ${f.hero.label}` : null,
+  ]
     .filter(Boolean)
     .join(". ");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}"><rect width="${W}" height="${H}" fill="${t.bg}"/>${out.join("")}</svg>`;
