@@ -95,8 +95,10 @@ export const STAMP_RULES = {
   brokenRecord: 150,
   /** Top model's share of turns. */
   oneModel: 0.85,
+  /** Turns needed before ONE-MODEL means anything (one turn is always 100% one model). */
+  oneModelMinTurns: 10,
   /** Cache reads as a share of all tokens. */
-  cacheBurner: 0.95,
+  cacheBurner: 0.97,
 } as const;
 
 /** The runner-up archetype, shown as "+ Label". */
@@ -469,7 +471,7 @@ export function pickStamp(r: WrappedReport, opts: { redact?: boolean } = {}): Pe
   if (r.year && r.firstSession?.date && /^\d{4}-01-0[1-3]/.test(r.firstSession.date) && r.firstSession.date.startsWith(String(r.year)))
     return { id: "day-one", text: "DAY ONE" };
   const topModel = r.models.filter((m) => m.model !== "unknown").sort((a, b) => b.turnShare - a.turnShare)[0];
-  if (topModel && topModel.turnShare >= R.oneModel) return { id: "one-model", text: "ONE-MODEL" };
+  if (topModel && r.totals.turns >= R.oneModelMinTurns && topModel.turnShare >= R.oneModel) return { id: "one-model", text: "ONE-MODEL" };
   const tokens = r.totals.tokens;
   if (tokens.total > 0 && tokens.cacheRead / tokens.total >= R.cacheBurner) return { id: "cache-burner", text: "CACHE BURNER" };
   return null;

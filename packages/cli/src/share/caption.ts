@@ -1,5 +1,5 @@
 // Caption and prefilled share links. Text only: the person attaches the image themselves.
-import { SHARE_RUN, SHARE_URL, shareCount, shareFacts, type WrappedReport } from "@agentwrapped/core";
+import { plural, SHARE_RUN, SHARE_URL, shareCount, shareFacts, type WrappedReport } from "@agentwrapped/core";
 
 export const LANDING_URL = `https://${SHARE_URL}`;
 
@@ -11,7 +11,7 @@ export function buildCaption(r: WrappedReport, opts: { redact?: boolean } = {}):
   if (f.hero?.kind === "dollars") facts.push(`${f.atLeast ? "at least " : ""}${f.hero.value} at API prices`);
   else if (f.hero) facts.push(`${f.hero.value} ${f.hero.label.replace(/ with your agents| through your agents/, "")}`);
   if (f.hero?.kind !== "turns" && f.turns > 0)
-    facts.push(`${f.turns >= 1e4 ? shareCount(f.turns) : f.turns.toLocaleString("en-US")} turns`);
+    facts.push(`${f.turns >= 1e4 ? shareCount(f.turns) : f.turns.toLocaleString("en-US")} ${plural(f.turns, "turn")}`);
   if (f.hero?.kind === "dollars" && f.badge) {
     const back = /Got ([\d.]+×) back/.exec(f.badge[0]);
     if (back) facts.push(`${back[1]} what I paid`);

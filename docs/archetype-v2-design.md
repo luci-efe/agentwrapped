@@ -263,8 +263,8 @@ Use the first match in this order (rarest first). If nothing matches, show no st
 | Big Day | `busiest.day.cost` is $50 or more and 8% or more of `totals.cost` | `{$412} IN A DAY` |
 | Broken Record | `topPrompt.count` is 150 or more; never with `--redact` | `SAID IT {312}×` |
 | Day One | `firstSession.date` falls on Jan 1 to 3 of `r.year` (year mode only) | `DAY ONE` |
-| One-Model | `models[0].turnShare` is 0.85 or more | `ONE-MODEL` |
-| Cache Burner | `tokens.cacheRead / tokens.total` is 0.95 or more | `CACHE BURNER` |
+| One-Model | `models[0].turnShare` is 0.85 or more, with 10 or more turns | `ONE-MODEL` |
+| Cache Burner | `tokens.cacheRead / tokens.total` is 0.97 or more | `CACHE BURNER` |
 
 - The prompt text never appears. Broken Record shows the count only.
 - Thresholds are first guesses. Tune them so each stamp hits 15% of cards or fewer, and about half of all cards carry one.

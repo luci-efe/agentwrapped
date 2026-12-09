@@ -6,6 +6,7 @@ import {
   type ArchetypeId,
   activeMs,
   analyze,
+  circleGap,
   countScore,
   demoReport,
   emptyDataset,
@@ -17,14 +18,19 @@ import {
   personaSignals,
   pickPersona,
   pickStamp,
+  polyGap,
   rankPersonas,
   renderShareSvg,
+  rotatedRect,
   SCORE_EPSILON,
   SHARE_FORMATS,
+  SHARE_MONO,
   SHARE_RUN,
   SHARE_THEMES,
   SHARE_URL,
   type ShareFormat,
+  type ShareWeight,
+  STAMP_RULES,
   shareFacts,
   shareModelName,
   shareTextWidth,
@@ -645,8 +651,8 @@ describe("pickStamp", () => {
     expect(pickStamp(personaReport({ ...base, promptCount: 312 }))?.text).toBe("SAID IT 312×");
     expect(pickStamp(personaReport({ ...base, firstDate: "2026-01-02" }))?.text).toBe("DAY ONE");
     expect(pickStamp(personaReport({ ...base, modelShare: 0.9 }))?.text).toBe("ONE-MODEL");
-    expect(pickStamp(personaReport({ ...base, cacheShare: 0.96 }))?.text).toBe("CACHE BURNER");
-    const all = { ...base, cost: 1_000, bigDay: 412, promptCount: 312, firstDate: "2026-01-02", modelShare: 0.9, cacheShare: 0.96 };
+    expect(pickStamp(personaReport({ ...base, cacheShare: 0.98 }))?.text).toBe("CACHE BURNER");
+    const all = { ...base, cost: 1_000, bigDay: 412, promptCount: 312, firstDate: "2026-01-02", modelShare: 0.9, cacheShare: 0.98 };
     expect(pickStamp(personaReport(all))?.id).toBe("big-day");
   });
 
@@ -656,7 +662,7 @@ describe("pickStamp", () => {
     expect(pickStamp(personaReport({ ...base, promptCount: 149 }))).toBeNull();
     expect(pickStamp(personaReport({ ...base, firstDate: "2026-01-04" }))).toBeNull();
     expect(pickStamp(personaReport({ ...base, modelShare: 0.849 }))).toBeNull();
-    expect(pickStamp(personaReport({ ...base, cacheShare: 0.949 }))).toBeNull();
+    expect(pickStamp(personaReport({ ...base, cacheShare: 0.969 }))).toBeNull();
   });
 
   test("Broken Record never shows with --redact, and Day One needs the report's own year", () => {
@@ -684,7 +690,7 @@ describe("pickStamp", () => {
     const cases = [
       personaReport({ ...base, bigDay: 12_000, cost: 20_000 }),
       personaReport({ ...base, promptCount: 99_999 }),
-      personaReport({ agentTurns: [4_000, 3_000, 2_000, 1_000], cacheShare: 0.96 }),
+      personaReport({ agentTurns: [4_000, 3_000, 2_000, 1_000], cacheShare: 0.98 }),
     ];
     for (const r of cases) {
       const stamp = pickStamp(r)?.text ?? "";
@@ -806,4 +812,160 @@ describe("pickPersona: distribution over 2,000 synthetic developers", () => {
     // Every stamp stays rare (design: 15% of cards or fewer).
     for (const [id, n] of stamps) expect({ id, rare: n / N <= 0.15 }).toEqual({ id, rare: true });
   });
+});
+
+describe("v2 rework: thresholds, guards and grammar", () => {
+  test("Cache Burner needs 97% cache reads", () => {
+    expect(STAMP_RULES.cacheBurner).toBe(0.97);
+    expect(pickStamp(personaReport({ night: 0.6, cacheShare: 0.97 }))?.id).toBe("cache-burner");
+    expect(pickStamp(personaReport({ night: 0.6, cacheShare: 0.96 }))).toBeNull();
+  });
+
+  test("ONE-MODEL needs at least 10 turns: a 1-turn log is always one model", () => {
+    const r = personaReport({ night: 0.6, modelShare: 1 });
+    expect(pickStamp(r)?.id).toBe("one-model");
+    for (const turns of [1, 9]) expect(pickStamp({ ...r, totals: { ...r.totals, turns } })).toBeNull();
+    expect(pickStamp({ ...r, totals: { ...r.totals, turns: 10 } })?.id).toBe("one-model");
+  });
+
+  test("one day, one session: singular labels on the card", () => {
+    const r = personaReport();
+    const one = shareFacts({ ...r, totals: { ...r.totals, activeDays: 1, sessions: 1 } }).stats;
+    expect(one.find((s) => s.id === "days")?.label).toBe("day active");
+    expect(one.find((s) => s.id === "sessions")?.label).toBe("session");
+    const many = shareFacts({ ...r, totals: { ...r.totals, activeDays: 2, sessions: 3 } }).stats;
+    expect(many.find((s) => s.id === "days")?.label).toBe("days active");
+    expect(many.find((s) => s.id === "sessions")?.label).toBe("sessions");
+  });
+});
+
+// Geometry read back from the SVG: every text's box from its attributes (cap 0.74em up, descenders 0.22em down).
+interface Txt {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  s: string;
+  y: number;
+}
+const unesc = (s: string) =>
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+function textBoxes(svg: string): Txt[] {
+  const out: Txt[] = [];
+  for (const m of svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) {
+    const a = (k: string) => new RegExp(`${k}="([^"]*)"`).exec(m[1])?.[1];
+    const x = Number(a("x"));
+    const y = Number(a("y"));
+    const size = Number(a("font-size"));
+    const s = unesc(m[2]);
+    const w = shareTextWidth(s, size, Number(a("font-weight")) as ShareWeight, {
+      mono: a("font-family") === SHARE_MONO,
+      spacing: Number(a("letter-spacing") ?? 0),
+    });
+    const anchor = a("text-anchor");
+    const x0 = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x;
+    out.push({ x0, y0: y - size * 0.74, x1: x0 + w, y1: y + size * 0.22, s, y });
+  }
+  return out;
+}
+function stampOf(svg: string) {
+  const m =
+    /<g transform="rotate\((-?[\d.]+) ([\d.]+) ([\d.]+)\)"><rect x="([\d.]+)" y="([\d.]+)" width="(\d+)" height="(\d+)"[^>]*\/><text[^>]*>([^<]*)<\/text><\/g>/.exec(
+      svg,
+    );
+  if (!m) return null;
+  const [deg, cx, cy, , , w, h] = m.slice(1, 8).map(Number);
+  return { poly: rotatedRect(cx, cy, w, h, deg), text: unesc(m[8]) };
+}
+const boxPoly = (b: Txt): [number, number][] => [
+  [b.x0, b.y0],
+  [b.x1, b.y0],
+  [b.x1, b.y1],
+  [b.x0, b.y1],
+];
+
+describe("v2 rework: story spacing with a side and the Polyglot ring", () => {
+  const last = (svg: string, above: number) =>
+    textBoxes(svg)
+      .filter((t) => t.y < above)
+      .sort((a, b) => b.y1 - a.y1)[0];
+  const find = (svg: string, s: string) => textBoxes(svg).find((t) => t.s === s)!;
+  const heroOf = (svg: string) => textBoxes(svg).find((t) => /^\$[\d,]+$/.test(t.s))!;
+
+  const cases: [string, PersonaSpec][] = [
+    ["side", { night: 0.6, streak: 28, cost: 2_000, paid: 800 }],
+    ["side, no badge", { night: 0.6, streak: 28, cost: 2_000 }],
+    ["polyglot", { agentTurns: [4_000, 3_000, 2_000, 1_000], cost: 2_000, paid: 800 }],
+    ["polyglot + side + stamp", { agentTurns: [4_000, 3_000, 2_000, 1_000], night: 0.27, cacheShare: 0.98, cost: 2_000, paid: 800 }],
+    ["polyglot + side, no badge", { agentTurns: [4_000, 3_000, 2_000, 1_000], night: 0.27, cost: 2_000 }],
+  ];
+  for (const [name, spec] of cases)
+    test(`${name}: 32px under the sentence, over the hero, and the footer in the safe zone`, () => {
+      const r = personaReport(spec);
+      const svg = renderShareSvg(r, "story");
+      const a12 = find(svg, "12a");
+      const p12 = find(svg, "12p");
+      expect(a12.y0 - last(svg, a12.y).y1).toBeGreaterThanOrEqual(32);
+      expect(heroOf(svg).y0 - p12.y1).toBeGreaterThanOrEqual(32);
+      const foot = find(svg, SHARE_RUN);
+      expect(foot.y).toBeLessThanOrEqual(1660);
+      const above = textBoxes(svg).filter((t) => t.y < foot.y - 1 && t.s !== SHARE_URL && t.y > 1200);
+      for (const t of above) expect(foot.y0 - t.y1).toBeGreaterThanOrEqual(24);
+    });
+
+  test("a side moves the dial, hero and stats down 32px; the ring adds 20 to the dial and 32 to the hero", () => {
+    const base = renderShareSvg(personaReport({ night: 0.6, streak: 5, cost: 2_000 }), "story");
+    const side = renderShareSvg(personaReport({ night: 0.6, streak: 28, cost: 2_000 }), "story");
+    expect(shareFacts(personaReport({ night: 0.6, streak: 28 })).side).toBe("Streak Keeper");
+    expect(find(side, "12a").y - find(base, "12a").y).toBe(32);
+    expect(heroOf(side).y - heroOf(base).y).toBe(32);
+    const poly = renderShareSvg(personaReport({ agentTurns: [4_000, 3_000, 2_000, 1_000], cost: 2_000 }), "story");
+    expect(heroOf(poly).y - heroOf(base).y).toBe(32);
+  });
+});
+
+describe("v2 rework: stamp clearance on every size", () => {
+  const POLY = [4_000, 3_000, 2_000, 1_000];
+  const specs: PersonaSpec[] = [
+    { night: 0.6, modelShare: 0.9 },
+    { night: 0.6, streak: 28, modelShare: 0.9, cost: 2_000, paid: 800 },
+    { night: 0.6, cacheShare: 0.98 },
+    { night: 0.6, promptCount: 99_999 },
+    { night: 0.6, bigDay: 12_000, cost: 20_000 },
+    { night: 0.6, morning: 0.3, firstDate: "2026-01-02" },
+    { agentTurns: POLY, cacheShare: 0.98 },
+    { agentTurns: POLY, modelShare: 0.9 },
+    { agentTurns: POLY, promptCount: 99_999, cost: 2_000, paid: 800 },
+    { agentTurns: POLY, night: 0.27, cacheShare: 0.98, cost: 2_000, paid: 800 },
+  ];
+  for (const fmt of ["story", "wide", "square"] as const)
+    test(`${fmt}: every stamp shows, 24px from the edges, clear of every text and the dial`, () => {
+      const { width: W, height: H } = SHARE_FORMATS[fmt];
+      const clear = fmt === "story" ? 32 : 16;
+      for (const spec of specs) {
+        const r = personaReport(spec);
+        const svg = renderShareSvg(r, fmt);
+        const st = stampOf(svg);
+        expect({ spec, stamp: st?.text ?? null }).toEqual({ spec, stamp: pickStamp(r)?.text ?? null });
+        if (!st) continue;
+        for (const [x, y] of st.poly) {
+          expect(Math.min(x, y, W - x, H - y)).toBeGreaterThanOrEqual(24);
+        }
+        const others = textBoxes(svg).filter((t) => t.s !== st.text);
+        for (const t of others) expect({ s: t.s, gap: polyGap(st.poly, boxPoly(t)) >= clear }).toEqual({ s: t.s, gap: true });
+        const disc = /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/.exec(svg);
+        if (disc) {
+          const [cx, cy, rr] = disc.slice(1).map(Number);
+          const ring = svg.includes('<path d="M ') ? 16 + (fmt === "story" ? 5 : 4) : 0;
+          expect(circleGap(st.poly, cx, cy, rr + ring)).toBeGreaterThanOrEqual(clear);
+        }
+        const stampFont = Number(/<g transform="rotate[\s\S]*?<text[^>]*font-size="(\d+)"/.exec(svg)![1]);
+        expect(stampFont).toBeGreaterThanOrEqual(fmt === "wide" ? 22 : 24);
+      }
+    });
 });

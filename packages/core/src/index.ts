@@ -38,13 +38,18 @@ export { cleanPrompt, scrubPrompt } from "./prompts";
 export * from "./report";
 export { buildRoast } from "./roast";
 export {
+  circleGap,
+  placeStamp,
+  polyGap,
   renderShareSvg,
+  rotatedRect,
   SHARE_FORMATS,
   SHARE_MONO,
   SHARE_RUN,
   SHARE_SANS,
   SHARE_THEMES,
   SHARE_URL,
+  type ShareBox,
   type ShareFacts,
   type ShareFormat,
   type ShareStat,
@@ -52,6 +57,7 @@ export {
   type ShareTheme,
   type ShareThemeId,
   type ShareWeight,
+  STAMP_TILT,
   shareCount,
   shareDate,
   shareDollars,

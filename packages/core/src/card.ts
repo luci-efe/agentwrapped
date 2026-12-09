@@ -1,4 +1,4 @@
-import { compact, hourLabel, usd, WEEKDAYS } from "./format";
+import { compact, hourLabel, plural, usd, WEEKDAYS } from "./format";
 import { RUN } from "./name";
 import type { WrappedReport } from "./report";
 import type { Agent } from "./types";
@@ -74,9 +74,9 @@ export function cardFacts(r: WrappedReport) {
     cost: usd(r.totals.cost),
     subline: [
       `${compact(r.totals.tokens.total)} tokens`,
-      `${compact(r.totals.turns)} turns`,
-      `${compact(r.totals.sessions)} sessions`,
-      `${r.totals.activeDays} days`,
+      `${compact(r.totals.turns)} ${plural(r.totals.turns, "turn")}`,
+      `${compact(r.totals.sessions)} ${plural(r.totals.sessions, "session")}`,
+      `${r.totals.activeDays} ${plural(r.totals.activeDays, "day")}`,
     ].join("  ·  "),
     roast: r.roast[0] ?? "",
     stats: [
@@ -88,7 +88,7 @@ export function cardFacts(r: WrappedReport) {
       {
         label: "Longest session",
         value: ls ? `${ls.activeHours >= 10 ? Math.round(ls.activeHours) : ls.activeHours.toFixed(1)}h` : "n/a",
-        sub: ls ? `${AGENT_LABEL[ls.agent]}, ${compact(ls.turns)} turns` : "",
+        sub: ls ? `${AGENT_LABEL[ls.agent]}, ${compact(ls.turns)} ${plural(ls.turns, "turn")}` : "",
       },
       {
         label: "Streak",

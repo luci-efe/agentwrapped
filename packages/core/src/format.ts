@@ -18,6 +18,9 @@ export function usd(n: number): string {
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
+/** "1 turn", "2 turns": the word for a count (rounded the way it prints). */
+export const plural = (n: number, one: string, many = `${one}s`) => (Math.round(n) === 1 ? one : many);
+
 export function hourLabel(h: number): string {
   const s = h % 12 === 0 ? 12 : h % 12;
   return `${s} ${h < 12 ? "AM" : "PM"}`;
