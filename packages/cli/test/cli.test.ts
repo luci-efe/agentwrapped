@@ -126,7 +126,7 @@ test("default run saves the full card deck; --no-share skips it; --share <dir> o
   expect(def.exitCode).toBe(0);
   const defDir = join(home, "agent-wrapped-2026");
   expect(existsSync(defDir)).toBe(true);
-  expect(readdirSync(defDir).filter((f) => f.endsWith(".png")).length).toBe(7);
+  expect(readdirSync(defDir).filter((f) => f.endsWith(".png")).length).toBe(15);
 
   const homeNoShare = tempHome();
   const ns = Bun.spawnSync([process.execPath, CLI, "--demo", "--no-share"], {
@@ -145,6 +145,6 @@ test("default run saves the full card deck; --no-share skips it; --share <dir> o
   const out = p.stdout.toString();
   expect(p.exitCode).toBe(0);
   const pngs = readdirSync(dir).filter((f) => f.endsWith(".png"));
-  expect(pngs.length).toBe(7);
+  expect(pngs.length).toBe(15);
   expect(out).toContain("AGENT WRAPPED 2026");
 });

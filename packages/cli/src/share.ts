@@ -5,7 +5,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   DECK_CARDS,
-  DECK_SIZE,
   type DeckCardKind,
   renderDeckCardSvg,
   renderShareSvg,
@@ -42,8 +41,9 @@ export interface ShareResult {
 
 export const SHARE_ORDER: ShareFormat[] = ["story", "wide", "square"];
 
-export function shareFileName(r: WrappedReport, format: ShareFormat | DeckCardKind): string {
-  return `agent-wrapped-${r.year ?? "all"}-${format}.png`;
+export function shareFileName(r: WrappedReport, format: ShareFormat | DeckCardKind, variant?: ShareFormat): string {
+  const suffix = variant ? `${format}-${variant}` : format;
+  return `agent-wrapped-${r.year ?? "all"}-${suffix}.png`;
 }
 
 export async function writeShareImages(report: WrappedReport, opts: ShareOptions = {}): Promise<ShareResult> {
@@ -63,12 +63,15 @@ export async function writeShareImages(report: WrappedReport, opts: ShareOptions
     files.push(file);
   }
   for (const kind of DECK_CARDS) {
-    const svg = renderDeckCardSvg(report, kind, { redact: opts.redact });
-    if (!svg) continue;
-    const png = await svgToPng(svg, DECK_SIZE.width, DECK_SIZE.height);
-    const file = join(dir, shareFileName(report, kind));
-    writeFileSync(file, png);
-    files.push(file);
+    for (const format of SHARE_ORDER) {
+      const svg = renderDeckCardSvg(report, kind, format, { redact: opts.redact });
+      if (!svg) continue;
+      const { width, height } = SHARE_FORMATS[format];
+      const png = await svgToPng(svg, width, height);
+      const file = join(dir, shareFileName(report, kind, format));
+      writeFileSync(file, png);
+      files.push(file);
+    }
   }
 
   // The story card goes on the clipboard: it is the one made for pasting into a story or a DM.

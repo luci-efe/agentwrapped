@@ -39,7 +39,7 @@ It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini
 ## What you get
 
 - **Interactive terminal story** — page through with arrow keys: total tokens, turns, top agents & models, busiest hours, streaks, automated runs, a roast, and your cut list.
-- **Full shareable PNG deck (saved by default)** — seven high-contrast, print-sharp cards saved straight to your Desktop:
+- **Full shareable PNG deck (saved by default)** — 15 high-contrast, print-sharp cards saved straight to your Desktop (every card in **Story `1080×1920`**, **X & LinkedIn Wide `1200×675`**, and **Square `1080×1080`**):
   - **Archetype** in three social sizes: Story (`1080×1920`), X & LinkedIn (`1200×675`), and Square (`1080×1080`)
   - **Your Stack** — top agents and top models ranked by spend and turns
   - **Your Rhythm** — 24-hour radial clock, 7-day bar chart, best streak, and longest run
@@ -52,10 +52,10 @@ It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini
 
 <p align="center">
   <img src="docs/share/sample-arbitrageur-story.png" alt="Archetype card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-stack.png" alt="Your Stack card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-rhythm.png" alt="Your Rhythm card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-cutlist.png" alt="The Cut List card" width="180" />
-  <img src="docs/share/agent-wrapped-2026-highlights.png" alt="Highlights card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-stack-story.png" alt="Your Stack card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-rhythm-story.png" alt="Your Rhythm card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-cutlist-story.png" alt="The Cut List card" width="180" />
+  <img src="docs/share/agent-wrapped-2026-highlights-story.png" alt="Highlights card" width="180" />
 </p>
 
 <p align="center">

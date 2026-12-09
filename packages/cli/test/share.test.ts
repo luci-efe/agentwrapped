@@ -123,7 +123,7 @@ describe("files and system helpers", () => {
 });
 
 describe.skipIf(!canvasOk)("PNG render (needs @napi-rs/canvas)", () => {
-  test("writes the full PNG deck at their sizes, returns caption and links, touches no clipboard", async () => {
+  test("writes the full 15-card PNG deck across story, wide and square, returns caption and links, touches no clipboard", async () => {
     const dir = mkdtempSync(join(tmpdir(), "aw-share-"));
     try {
       const res = await writeShareImages(demoReport(), { dir, clipboard: false });
@@ -131,21 +131,26 @@ describe.skipIf(!canvasOk)("PNG render (needs @napi-rs/canvas)", () => {
         "agent-wrapped-2026-story.png",
         "agent-wrapped-2026-wide.png",
         "agent-wrapped-2026-square.png",
-        "agent-wrapped-2026-stack.png",
-        "agent-wrapped-2026-rhythm.png",
-        "agent-wrapped-2026-cutlist.png",
-        "agent-wrapped-2026-highlights.png",
+        "agent-wrapped-2026-stack-story.png",
+        "agent-wrapped-2026-stack-wide.png",
+        "agent-wrapped-2026-stack-square.png",
+        "agent-wrapped-2026-rhythm-story.png",
+        "agent-wrapped-2026-rhythm-wide.png",
+        "agent-wrapped-2026-rhythm-square.png",
+        "agent-wrapped-2026-cutlist-story.png",
+        "agent-wrapped-2026-cutlist-wide.png",
+        "agent-wrapped-2026-cutlist-square.png",
+        "agent-wrapped-2026-highlights-story.png",
+        "agent-wrapped-2026-highlights-wide.png",
+        "agent-wrapped-2026-highlights-square.png",
       ]);
       const sizes = res.files.map((f) => pngSize(readFileSync(f)));
-      expect(sizes).toEqual([
+      const triad = [
         { width: 1080, height: 1920 },
         { width: 1200, height: 675 },
         { width: 1080, height: 1080 },
-        { width: 1080, height: 1920 },
-        { width: 1080, height: 1920 },
-        { width: 1080, height: 1920 },
-        { width: 1080, height: 1920 },
-      ]);
+      ];
+      expect(sizes).toEqual([...triad, ...triad, ...triad, ...triad, ...triad]);
       for (const f of res.files) expect(readFileSync(f).subarray(1, 4).toString("latin1")).toBe("PNG");
       expect(res.caption).toContain("npx agent-wrapped");
       expect(res.links.x).toContain(encodeURIComponent(res.caption));

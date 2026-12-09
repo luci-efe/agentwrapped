@@ -62,9 +62,15 @@ test("the last slide is the card; s saves and shows where, r replays", async () 
   await tick();
   const card = app.lastFrame() ?? "";
   expect(card).toContain(`${slides.length}/${slides.length}`);
-  expect(card).toContain("press s to save share images");
+  expect(card).toContain("Ctrl+C quit");
   expect(card).toContain("Agent Wrapped 2026");
   expect(calls).toBe(0);
+
+  // Pressing forward on the last slide pops up the quit hint.
+  app.stdin.write(RIGHT);
+  await tick();
+  expect(app.lastFrame()).toContain("End of story");
+  expect(app.lastFrame()).toContain("Ctrl+C to quit");
 
   app.stdin.write("s");
   await tick();

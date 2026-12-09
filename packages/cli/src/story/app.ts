@@ -428,6 +428,8 @@ export interface FrameProps {
   share?: ShareState;
   /** Show the share hint on the last slide. */
   canShare?: boolean;
+  /** Show the end-of-story quit popup when pressing forward on the last slide. */
+  endHint?: boolean;
 }
 
 function Progress({
@@ -461,11 +463,11 @@ function footerText(props: FrameProps): string {
   const last = props.index === props.total - 1;
   const s = props.share ?? { status: "idle" };
   if (last) {
-    if (s.status === "saving") return "Saving share images…";
-    if (s.status === "done") return `Saved ${s.files.length} ${s.files.length === 1 ? "card" : "cards"} to ${s.dir}`;
-    if (s.status === "empty") return "Nothing to put on a card yet.";
-    if (s.status === "error") return `Could not save: ${s.message}`;
-    return props.canShare ? "press s to save share images  ← back  r replay  q quit" : "← back  r replay  q quit";
+    if (s.status === "saving") return "Saving share images…  q / Ctrl+C quit";
+    if (s.status === "done") return `Saved ${s.files.length} ${s.files.length === 1 ? "card" : "cards"} to ${s.dir}  q / Ctrl+C quit`;
+    if (s.status === "empty") return "Nothing to put on a card yet.  q / Ctrl+C quit";
+    if (s.status === "error") return `Could not save: ${s.message}  q / Ctrl+C quit`;
+    return props.canShare ? "s save cards  r replay  q / Ctrl+C quit" : "← back  r replay  q / Ctrl+C quit";
   }
   return props.index === 0 ? "→ next  q quit" : "→ next  ← back  q quit";
 }
@@ -509,17 +511,12 @@ export function Frame(props: FrameProps) {
     mutedText(base, footer.slice(0, Math.max(0, lay.inner - 8))),
     mutedText(base, `${props.index + 1}/${props.total}`),
   );
+  const endPopup = props.endHint
+    ? h(Box, { justifyContent: "center" }, h(Chip, { text: "End of story · Press q or Ctrl+C to quit (r to replay)", pal: base }))
+    : h(Box, { height: 1 });
 
   if (lay.plain)
-    return h(
-      Box,
-      { flexDirection: "column", width: lay.width, height: lay.height },
-      header,
-      h(Box, { height: 1 }),
-      body,
-      h(Box, { height: 1 }),
-      foot,
-    );
+    return h(Box, { flexDirection: "column", width: lay.width, height: lay.height }, header, h(Box, { height: 1 }), body, endPopup, foot);
 
   const borderColor = isCard ? base.hi : question ? (base.fill ? base.bg : undefined) : base.muted;
   return h(
@@ -539,7 +536,7 @@ export function Frame(props: FrameProps) {
     header,
     h(Box, { height: 1 }),
     body,
-    h(Box, { height: 1 }),
+    endPopup,
     foot,
   );
 }
@@ -570,6 +567,7 @@ export function Story(props: StoryProps) {
     index: 0,
     elapsed: props.motion ? 0 : Number.POSITIVE_INFINITY,
   });
+  const [endHint, setEndHint] = useState(false);
   const [share, setShare] = useState<ShareState>(props.initialShare ?? { status: "idle" });
   const shareRef = useRef(share);
   shareRef.current = share;
@@ -582,6 +580,7 @@ export function Story(props: StoryProps) {
     setNav((cur) => {
       const clamped = Math.max(0, Math.min(total - 1, fn(cur.index)));
       if (clamped === cur.index) return cur;
+      setEndHint(false);
       return { index: clamped, elapsed: props.motion ? 0 : Number.POSITIVE_INFINITY };
     });
   };
@@ -612,9 +611,18 @@ export function Story(props: StoryProps) {
 
   useInput((input, key) => {
     if (input === "q" || key.escape || (key.ctrl && input === "c")) return quit();
-    if (key.rightArrow || key.return || input === " " || input === "l") return move((i) => i + 1);
-    if (key.leftArrow || input === "h") return move((i) => i - 1);
-    if (input === "r" && index === total - 1) return move(() => 0);
+    if (key.rightArrow || key.return || input === " " || input === "l") {
+      if (index === total - 1) return setEndHint(true);
+      return move((i) => i + 1);
+    }
+    if (key.leftArrow || input === "h") {
+      setEndHint(false);
+      return move((i) => i - 1);
+    }
+    if (input === "r" && index === total - 1) {
+      setEndHint(false);
+      return move(() => 0);
+    }
     if (input === "s" && props.onShare && index === total - 1 && shareRef.current.status !== "saving") {
       setShare({ status: "saving" });
       props.onShare().then(
@@ -625,7 +633,7 @@ export function Story(props: StoryProps) {
   });
 
   if (!slide) return null;
-  const frame = h(Frame, { slide, index, total, columns, rows, level: props.level, elapsed, share, canShare: !!props.onShare });
+  const frame = h(Frame, { slide, index, total, columns, rows, level: props.level, elapsed, share, canShare: !!props.onShare, endHint });
   // Centre the panel in the window.
   return h(
     Box,
