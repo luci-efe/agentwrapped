@@ -24,7 +24,7 @@ import { colorOn, styles } from "./style";
 import { PRIVACY_LINE, renderTerminal } from "./terminal";
 import { runWatch } from "./watch";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const HELP = `Usage: npx ai-agent-wrapped [watch] [options]
 
 Your year with coding agents, from the logs on this machine.
