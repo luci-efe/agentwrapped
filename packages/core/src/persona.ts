@@ -4,9 +4,12 @@
  * Every archetype has one signal and one threshold. Its score is signal / threshold (open-ended counts: see
  * countScore); only scores of 1 or more
  * qualify, the highest wins, and a tie (within 1e-9) goes to the archetype earlier in ARCHETYPE_ORDER. When nothing
- * reaches 1, the card says Steady Hand. The next strongest signals (at most two) become traits: short secondary
- * badges such as "Night Owl" or "Multi-Tool" (a trait needs TRAIT_MIN_SCORE, a little under the archetype bar), so
- * two people with the same archetype still get different cards.
+ * reaches 1, the card says Steady Hand.
+ *
+ * Two extras make cards with the same archetype differ (docs/archetype-v2-design.md section 4): a side (the
+ * runner-up archetype at score 1 or more, shown as "+ After Hours"; some pairs have their own joke) and a stamp
+ * (one rare badge from signals no archetype uses, such as "DAY ONE"). The copy line is one of two or three
+ * variants that quote the person's own numbers, picked by a hash of the report so it never changes between runs.
  *
  * Guards keep thin data from deciding a personality: time of day, weekend, Sprinter and Loyalist need at least
  * MIN_HUMAN_TURNS turns you typed yourself; Arbitrageur needs --plan (a plan is never guessed); Conductor is off
@@ -76,34 +79,54 @@ export const PERSONA_THRESHOLDS = {
 export const MIN_HUMAN_TURNS = 200;
 /** Months with activity needed before one month can stand out (with fewer, a month is a quarter by arithmetic). */
 export const SPRINTER_MIN_MONTHS = 5;
-/** Cache-cliff dollars as a share of all dollars that earn the Cliff Diver trait (a trait only, never an archetype). */
-export const CLIFF_TRAIT_SHARE = 0.05;
-/**
- * Score a secondary signal needs to become a trait. Lower than the archetype bar (1): a trait is a small badge
- * ("nearly a Night Shift"), and at 1 most cards would carry none.
- */
-export const TRAIT_MIN_SCORE = 0.75;
 /** Two scores closer than this are a tie. */
 export const SCORE_EPSILON = 1e-9;
+/** Score the runner-up needs to become the side. Design 4.1 says 1; 0.8 ("nearly a second archetype") gives about four times as many cards a side, which is what the extra variety is for. */
+export const SIDE_MIN_SCORE = 0.8;
+/** Copy lines longer than this never go on a card (two story lines at 42px). */
+export const PERSONA_LINE_MAX = 84;
 
-export interface PersonaTrait {
-  id: ArchetypeId | "cache-cliff";
-  /** Short badge text, two words at most. */
+/** Stamp triggers (docs/archetype-v2-design.md 4.2). First guesses, tuned so each stamp stays rare. */
+export const STAMP_RULES = {
+  /** Busiest day at API prices, in dollars and as a share of the year. */
+  bigDayDollars: 50,
+  bigDayShare: 0.08,
+  /** Times the most repeated prompt was sent. */
+  brokenRecord: 150,
+  /** Top model's share of turns. */
+  oneModel: 0.85,
+  /** Cache reads as a share of all tokens. */
+  cacheBurner: 0.95,
+} as const;
+
+/** The runner-up archetype, shown as "+ Label". */
+export interface PersonaSide {
+  id: ArchetypeId;
   label: string;
   score: number;
+}
+
+export type StampId = "big-day" | "broken-record" | "day-one" | "one-model" | "cache-burner";
+
+/** One rare badge from signals no archetype uses. Text is uppercase, 16 characters at most. */
+export interface PersonaStamp {
+  id: StampId;
+  text: string;
 }
 
 export interface Persona {
   id: ArchetypeId;
   /** Archetype name, set huge. The renderer breaks it after "The". */
   name: string;
-  /** One dry line about the habit, never about the person. */
+  /** The picked copy line: dry, about the habit, never about the person. */
   line: string;
+  /** Every eligible copy line, the picked one first, then the rest shortest first (card fallbacks). */
+  lines: string[];
   theme: ShareThemeId;
   /** signal / threshold of the winner; 0 for Steady Hand. */
   score: number;
-  /** Up to two secondary traits, strongest first. */
-  traits: PersonaTrait[];
+  side: PersonaSide | null;
+  stamp: PersonaStamp | null;
 }
 
 const NAMES: Record<ArchetypeId, string> = {
@@ -121,21 +144,26 @@ const NAMES: Record<ArchetypeId, string> = {
   steady: "The Steady Hand",
 };
 
-export const TRAIT_LABELS: Record<PersonaTrait["id"], string> = {
+/** Side labels. Steady Hand, Loyalist and Arbitrageur are never a side (fallback, wallpaper, and the plan badge). */
+export const SIDE_LABELS: Partial<Record<ArchetypeId, string>> = {
   conductor: "Bot Wrangler",
-  arbitrageur: "Plan Breaker",
-  "night-shift": "Night Owl",
-  "early-commit": "Early Bird",
-  polyglot: "Multi-Tool",
-  marathoner: "Long Haul",
-  weekend: "Weekend Warrior",
-  regular: "Streak Keeper",
+  "night-shift": "After Hours",
+  "early-commit": "First Light",
   sprinter: "Crunch Mode",
+  regular: "Streak Keeper",
+  polyglot: "Multi-Harness",
+  marathoner: "Long Haul",
   juggler: "Repo Hopper",
-  loyalist: "Ride or Die",
-  steady: "Steady",
-  "cache-cliff": "Cliff Diver",
+  weekend: "Weekend Crew",
 };
+
+/** Pairs that only make sense together replace the side label. Order doesn't matter. */
+export const SIDE_COMBOS: [ArchetypeId, ArchetypeId, string][] = [
+  ["night-shift", "early-commit", "Never Logged Off"],
+  ["marathoner", "night-shift", "3 am Epic"],
+  ["regular", "weekend", "No Days Off"],
+  ["conductor", "polyglot", "Agent Orchestra"],
+];
 
 export const ARCHETYPE_THEME: Record<ArchetypeId, ShareThemeId> = {
   conductor: "fleet",
@@ -145,10 +173,10 @@ export const ARCHETYPE_THEME: Record<ArchetypeId, ShareThemeId> = {
   polyglot: "prism",
   marathoner: "trail",
   weekend: "sunday",
-  regular: "metronome",
+  regular: "almanac",
   sprinter: "sprint",
-  juggler: "switchboard",
-  loyalist: "anchor",
+  juggler: "switchyard",
+  loyalist: "vow",
   steady: "studio",
 };
 
@@ -188,8 +216,6 @@ export interface PersonaSignals {
   /** Busiest month's share of the year's human turns, with its index (0 = January). */
   sprint: { month: number; share: number; activeMonths: number } | null;
   humanTurns: number;
-  /** Cache-cliff dollars / all dollars. */
-  cliff: number;
 }
 
 export function personaSignals(r: WrappedReport): PersonaSignals {
@@ -211,8 +237,6 @@ export function personaSignals(r: WrappedReport): PersonaSignals {
     sprint = { month: monthTurns.indexOf(max), share: max / sum(monthTurns), activeMonths: monthTurns.filter((n) => n > 0).length };
   }
 
-  const cliffDollars = r.cutListAll?.find((c) => c.id === "cache-cliff")?.dollars ?? 0;
-
   return {
     night: at([22, 23, 0, 1, 2, 3]),
     morning: at([5, 6, 7, 8]),
@@ -228,7 +252,6 @@ export function personaSignals(r: WrappedReport): PersonaSignals {
     projects: r.repos?.active ?? r.repos?.count ?? 0,
     sprint,
     humanTurns,
-    cliff: r.totals.cost > 0 && cliffDollars > 0 ? cliffDollars / r.totals.cost : 0,
   };
 }
 
@@ -273,63 +296,198 @@ export function rankPersonas(r: WrappedReport, min = 1): { id: ArchetypeId; scor
   return ranked.map(({ id, score }) => ({ id, score }));
 }
 
-function lineFor(id: ArchetypeId, r: WrappedReport, s: PersonaSignals): string {
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const dollars = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+const countText = (n: number) => {
+  if (n >= 1e6) return `${(Math.round(n / 1e5) / 10).toString()}M`;
+  if (n >= 1e4) return `${Math.round(n / 1e3)}K`;
+  return Math.round(n).toLocaleString("en-US");
+};
+const hourText = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "am" : "pm"}`;
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayText = (d: string | null | undefined) => {
+  const m = d ? /^\d{4}-(\d{2})-(\d{2})/.exec(d) : null;
+  return m && Number(m[1]) >= 1 && Number(m[1]) <= 12 ? `${SHORT_MONTHS[Number(m[1]) - 1]} ${Number(m[2])}` : null;
+};
+const agentName = (a: string) => AGENT_LABEL[a as keyof typeof AGENT_LABEL] ?? a;
+const NIGHT_HOURS = [22, 23, 0, 1, 2, 3];
+const MORNING_HOURS = [5, 6, 7, 8];
+
+/**
+ * Copy variants per archetype (docs/archetype-v2-design.md section 3), in design order. A variant is null when a
+ * value it quotes is missing, so only lines that are true for this report survive.
+ */
+function variants(id: ArchetypeId, r: WrappedReport, s: PersonaSignals): (string | null)[] {
   const allTime = r.year === null;
-  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const peak = s.busiest;
   switch (id) {
-    case "conductor":
-      return allTime ? "You didn't write code. You ran a fleet." : "You didn't write code this year. You ran a fleet.";
-    case "arbitrageur":
-      return `Your plan paid for itself ${oneDecimal(s.ratio)} times over. The house noticed.`;
-    case "night-shift":
-      return "Your best ideas showed up after 10 pm. So did your agents.";
-    case "early-commit":
-      return "Shipping before the coffee kicked in.";
-    case "polyglot": {
-      // Count the agents that carried real work, not one stray turn.
-      const total = sum(r.agents.map((a) => a.turns));
-      const n = Math.max(3, r.agents.filter((a) => total > 0 && a.turns / total >= 0.05).length);
-      return `${n} agents, one keyboard. None of them know about the others.`;
+    case "conductor": {
+      const sessions = r.automated?.sessions ?? 0;
+      return [
+        allTime ? "You didn't write code. You ran a fleet." : "You didn't write code this year. You ran a fleet.",
+        s.automated > 0 ? `${pct(s.automated)} of your turns ran while you weren't typing. Middle management suits you.` : null,
+        sessions >= 2 ? `${countText(sessions)} sessions started by scripts, not you. You just signed off on them.` : null,
+      ];
     }
-    case "marathoner":
-      return `${oneDecimal(s.longest)} hours in one sitting. The agent never asked for a break.`;
-    case "weekend":
-      return "Weekdays were for meetings. Saturdays were for shipping.";
-    case "regular":
-      return `${s.streak} days in a row. The terminal never got a day off.`;
-    case "sprinter":
-      return s.sprint
-        ? `${pct(s.sprint.share)} of your year happened in ${MONTH_NAMES[s.sprint.month]}. Something was due.`
-        : "One month did most of the work. Something was due.";
-    case "juggler":
-      return `${s.projects} projects, one context window at a time.`;
+    case "arbitrageur":
+      return [
+        s.ratio > 0 ? `Your plan paid for itself ${oneDecimal(s.ratio)} times over. The house noticed.` : null,
+        r.plan && r.totals.cost >= 1
+          ? `${dollars(r.totals.cost)} at list price, on a ${r.plan.label} plan. Somebody in finance just flinched.`
+          : null,
+        s.ratio > 0 ? `${oneDecimal(s.ratio)}× back on a flat fee. Best trade you ${allTime ? "ever made" : "made all year"}.` : null,
+      ];
+    case "night-shift":
+      return [
+        "Your best ideas showed up after 10 pm. So did your agents.",
+        s.night > 0 ? `${pct(s.night)} of your turns came after 10 pm. The agents don't sleep either.` : null,
+        peak !== null && NIGHT_HOURS.includes(peak)
+          ? `Peak hour: ${hourText(peak)}. Your agents know your bedtime better than you do.`
+          : null,
+      ];
+    case "early-commit":
+      return [
+        "Shipping before the coffee kicked in.",
+        s.morning > 0 ? `${pct(s.morning)} of your turns landed before 9 am. Standup was a formality.` : null,
+        peak !== null && MORNING_HOURS.includes(peak) ? `Peak hour: ${hourText(peak)}. The inbox could wait. The diff could not.` : null,
+      ];
+    case "sprinter": {
+      if (allTime || !s.sprint) return [];
+      const month = MONTH_NAMES[s.sprint.month];
+      const turns = r.months?.turns[s.sprint.month] ?? 0;
+      return [
+        `${pct(s.sprint.share)} of your year happened in ${month}. Something was due.`,
+        turns > 0 ? `${month} alone: ${countText(turns)} turns. Deadline or obsession, unclear.` : null,
+        `${month} was ${pct(s.sprint.share)} of the year. The other months were warm-up.`,
+      ];
+    }
+    case "regular": {
+      const from = dayText(r.streak.from);
+      const to = dayText(r.streak.to);
+      return [
+        s.streak > 0 ? `${s.streak} days in a row. The streak had a streak.` : null,
+        s.streak > 0 && from && to ? `${s.streak} straight days, ${from} to ${to}. Didn't miss one.` : null,
+        r.totals.activeDays > 0 ? `${r.totals.activeDays} active days. Showing up was the whole trick.` : null,
+      ];
+    }
+    case "polyglot": {
+      const total = sum(r.agents.map((a) => a.turns));
+      const ranked = r.agents.filter((a) => a.turns > 0).sort((a, b) => b.turns - a.turns);
+      const top3 = ranked.slice(0, 3);
+      const n = total > 0 ? ranked.filter((a) => a.turns / total >= 0.05).length : 0;
+      return [
+        top3.length === 3
+          ? `${top3.map((a) => `${agentName(a.agent)} ${pct(a.turns / total)}`).join(", ")}. No favourites, officially.`
+          : null,
+        n >= 3 ? `${n} agents, one keyboard. None of them know about the others.` : null,
+        n >= 3 ? `You split the work across ${n} agents. Each one thinks it's the main one.` : null,
+      ];
+    }
+    case "marathoner": {
+      const h = s.longest > 0 ? oneDecimal(s.longest) : null;
+      const on = dayText(r.longestSession?.date);
+      return [
+        h ? `${h} hours in one sitting. The agent never asked for a break.` : null,
+        h && on ? `${h} hours straight on ${on}. Nobody stood up.` : null,
+        h ? `Longest session: ${h} hours. Hydration not logged.` : null,
+      ];
+    }
+    case "juggler": {
+      const top = r.repos?.topShare ?? 0;
+      return [
+        `${s.projects} projects. All of them almost done.`,
+        top > 0 && top < 0.5 ? `${s.projects} projects, and the busiest one got only ${pct(top)} of you.` : null,
+        `${s.projects} repos in rotation. Context switching is a sport.`,
+      ];
+    }
+    case "weekend": {
+      const wd = r.busiest.weekday;
+      return [
+        "Weekdays were for meetings. Saturdays were for shipping.",
+        s.weekend > 0 ? `${pct(s.weekend)} of your turns landed on Saturday and Sunday. Rest is a rumour.` : null,
+        wd === 5 || wd === 6 ? `Busiest day: ${wd === 5 ? "Saturdays" : "Sundays"}. The weekend had a backlog.` : null,
+      ];
+    }
     case "loyalist": {
-      const label = s.topAgent ? (AGENT_LABEL[s.topAgent.agent as keyof typeof AGENT_LABEL] ?? s.topAgent.agent) : "One agent";
-      return s.topAgent
-        ? `${pct(s.topAgent.share)} ${label}. You found your agent and stopped looking.`
-        : "You found your agent and stopped looking.";
+      const t = s.topAgent;
+      const turns = t ? (r.agents.find((a) => a.agent === t.agent)?.turns ?? 0) : 0;
+      return [
+        t ? `${pct(t.share)} ${agentName(t.agent)}. You found the one.` : null,
+        t ? `${agentName(t.agent)} for ${pct(t.share)} of your turns. The others never stood a chance.` : null,
+        turns > 0 ? `One agent, ${countText(turns)} turns. Commitment issues: none.` : null,
+      ];
     }
     case "steady":
-      return allTime ? "Same terminal, same hours. Quietly relentless." : "Same terminal, same hours, all year. Quietly relentless.";
+      return [
+        allTime ? "Same terminal, same hours. Quietly relentless." : "Same terminal, same hours, all year. Quietly relentless.",
+        r.totals.activeDays > 0 ? `${r.totals.activeDays} active days. No spikes, no drama, just merges.` : null,
+        peak !== null ? `Peak hour: ${hourText(peak)}. Like a metronome with commit rights.` : null,
+      ];
   }
 }
 
-export function pickPersona(r: WrappedReport): Persona {
+/** FNV-1a, 32 bit: the same report always picks the same line. */
+export function fnv1a32(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Eligible copy lines for an archetype: the seeded pick first, then the others shortest first. */
+export function personaLines(id: ArchetypeId, r: WrappedReport, s = personaSignals(r)): string[] {
+  const eligible = variants(id, r, s).filter((l): l is string => !!l && l.length <= PERSONA_LINE_MAX);
+  if (!eligible.length) return [];
+  const seed = fnv1a32(`${id}:${r.totals.turns}:${r.totals.sessions}:${r.streak.days}`);
+  const picked = eligible[seed % eligible.length];
+  return [picked, ...eligible.filter((l) => l !== picked).sort((a, b) => a.length - b.length)];
+}
+
+/** Runner-up archetype at the qualifying line, never Steady Hand, Loyalist or Arbitrageur; named combos win. */
+export function pickSide(primary: ArchetypeId, ranked: { id: ArchetypeId; score: number }[]): PersonaSide | null {
+  const next = ranked.find((x) => x.id !== primary && x.score >= SIDE_MIN_SCORE && SIDE_LABELS[x.id]);
+  if (!next) return null;
+  const combo = SIDE_COMBOS.find(([a, b]) => (a === primary && b === next.id) || (b === primary && a === next.id));
+  return { id: next.id, label: combo ? combo[2] : SIDE_LABELS[next.id]!, score: next.score };
+}
+
+/** First matching stamp, rarest first (design 4.2). The prompt text never appears; Broken Record is off with redact. */
+export function pickStamp(r: WrappedReport, opts: { redact?: boolean } = {}): PersonaStamp | null {
+  const R = STAMP_RULES;
+  const cost = r.totals.cost;
+  const day = r.busiest.day;
+  if (day && cost > 0 && day.cost >= R.bigDayDollars && day.cost / cost >= R.bigDayShare) {
+    // $10,000 and up reads as "$12K" so the stamp stays short enough for the wide card.
+    const amount = day.cost >= 10_000 ? `$${Math.round(day.cost / 1000).toLocaleString("en-US")}K` : dollars(day.cost);
+    return { id: "big-day", text: `${amount} IN A DAY` };
+  }
+  const prompt = r.topPrompt;
+  if (!opts.redact && prompt && prompt.text !== "[hidden]" && prompt.count >= R.brokenRecord)
+    return { id: "broken-record", text: `SAID IT ${prompt.count.toLocaleString("en-US")}×` };
+  if (r.year && r.firstSession?.date && /^\d{4}-01-0[1-3]/.test(r.firstSession.date) && r.firstSession.date.startsWith(String(r.year)))
+    return { id: "day-one", text: "DAY ONE" };
+  const topModel = r.models.filter((m) => m.model !== "unknown").sort((a, b) => b.turnShare - a.turnShare)[0];
+  if (topModel && topModel.turnShare >= R.oneModel) return { id: "one-model", text: "ONE-MODEL" };
+  const tokens = r.totals.tokens;
+  if (tokens.total > 0 && tokens.cacheRead / tokens.total >= R.cacheBurner) return { id: "cache-burner", text: "CACHE BURNER" };
+  return null;
+}
+
+export function pickPersona(r: WrappedReport, opts: { redact?: boolean } = {}): Persona {
   const s = personaSignals(r);
-  const ranked = rankPersonas(r, TRAIT_MIN_SCORE);
+  const ranked = rankPersonas(r, Math.min(1, SIDE_MIN_SCORE));
   const win = ranked[0] && ranked[0].score >= 1 ? ranked[0] : { id: "steady" as const, score: 0 };
-  const candidates: PersonaTrait[] = ranked
-    .filter((x) => x.id !== win.id)
-    .map((x) => ({ id: x.id, label: TRAIT_LABELS[x.id], score: x.score }));
-  const cliffScore = s.cliff / CLIFF_TRAIT_SHARE;
-  if (cliffScore >= TRAIT_MIN_SCORE) candidates.push({ id: "cache-cliff", label: TRAIT_LABELS["cache-cliff"], score: cliffScore });
-  candidates.sort((a, b) => b.score - a.score);
+  const lines = personaLines(win.id, r, s);
   return {
     id: win.id,
     name: NAMES[win.id],
-    line: lineFor(win.id, r, s),
+    line: lines[0] ?? NAMES[win.id],
+    lines,
     theme: ARCHETYPE_THEME[win.id],
     score: win.score,
-    traits: candidates.slice(0, 2),
+    side: pickSide(win.id, ranked),
+    stamp: pickStamp(r, opts),
   };
 }

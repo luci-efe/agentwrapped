@@ -34,49 +34,58 @@ export const SHARE_MONO = "'Geist Mono Variable', 'Geist Mono', ui-monospace, Me
 // Themes (design/products/agentwrapped-share.md section 2). Archetypes and their scoring live in persona.ts.
 
 export type ShareThemeId =
+  | "fleet"
+  | "overclock"
   | "nocturne"
   | "daybreak"
-  | "overclock"
-  | "fleet"
-  | "trail"
-  | "sunday"
-  | "studio"
-  | "prism"
-  | "metronome"
   | "sprint"
-  | "switchboard"
-  | "anchor";
+  | "almanac"
+  | "prism"
+  | "trail"
+  | "switchyard"
+  | "sunday"
+  | "vow"
+  | "studio";
 
 export interface ShareTheme {
   /** Card field. */
   bg: string;
-  /** Headlines and numbers, 7:1 or better on bg. */
+  /** Headlines and numbers, 6.5:1 or better on bg (every ink string is 28px or larger). */
   ink: string;
   /** Labels, 4.5:1 or better on bg. */
   muted: string;
-  /** The one loud colour: busiest spoke and the plan badge. 3:1 or better on bg (large marks only). */
+  /** The one loud colour: busiest spoke, plan badge and side label. 3:1 or better on bg (large text and marks only). */
   pop: string;
   /** Text on the pop badge, 4.5:1 or better on pop. */
   onPop: string;
   /** The dial's disc. Decorative. */
   shape: string;
+  /** Polyglot only: the top three agents' tones for the share ring around the dial. */
+  ring?: [string, string, string];
 }
 
+/** Palettes from docs/archetype-v2-design.md section 2 (QW Diseño). Contrast floors are checked in share-card.test.ts. */
 export const SHARE_THEMES: Record<ShareThemeId, ShareTheme> = {
+  fleet: { bg: "#1634e8", ink: "#ffffff", muted: "#cdd4ff", pop: "#ffd43b", onPop: "#101a66", shape: "#0e25b3" },
+  overclock: { bg: "#ff6b8f", ink: "#1a0710", muted: "#3d0a1b", pop: "#3a0ca3", onPop: "#ffffff", shape: "#ff86a5" },
   nocturne: { bg: "#120f2e", ink: "#f4f1ff", muted: "#aba5d8", pop: "#c8ff3d", onPop: "#120f2e", shape: "#3a3194" },
   daybreak: { bg: "#ffefd9", ink: "#23140a", muted: "#6b5243", pop: "#c93508", onPop: "#ffffff", shape: "#f6c49a" },
-  overclock: { bg: "#ff6b8f", ink: "#1a0710", muted: "#3d0a1b", pop: "#3a0ca3", onPop: "#ffffff", shape: "#ff86a5" },
-  fleet: { bg: "#1634e8", ink: "#ffffff", muted: "#cdd4ff", pop: "#ffd43b", onPop: "#101a66", shape: "#0e25b3" },
   trail: { bg: "#0c3a2d", ink: "#ebfff5", muted: "#9fcab7", pop: "#ff8a3d", onPop: "#0c3a2d", shape: "#144f3d" },
   sunday: { bg: "#ffd84d", ink: "#1b1400", muted: "#5a4700", pop: "#6a1fff", onPop: "#ffffff", shape: "#f2b600" },
   studio: { bg: "#161214", ink: "#f7f0f0", muted: "#b3a7a9", pop: "#ff5c82", onPop: "#161214", shape: "#3d2f34" },
-  // Placeholders for the v2 archetypes (Polyglot, Regular, Sprinter, Juggler, Loyalist) until QW Diseño's
-  // docs/archetype-v2-design.md lands. Contrast floors are checked in share-card.test.ts.
-  prism: { bg: "#0b5c63", ink: "#f2fffd", muted: "#b5e3e0", pop: "#ffb23d", onPop: "#2a1700", shape: "#11727a" },
-  metronome: { bg: "#f3f0e6", ink: "#1a1a1a", muted: "#55524a", pop: "#c2255c", onPop: "#ffffff", shape: "#e2dccb" },
-  sprint: { bg: "#ff7a45", ink: "#120400", muted: "#3d0e00", pop: "#1d1a5e", onPop: "#ffffff", shape: "#ff9466" },
-  switchboard: { bg: "#2b2d42", ink: "#f8f9fb", muted: "#b9bdd0", pop: "#7ef0c4", onPop: "#10261d", shape: "#3d4060" },
-  anchor: { bg: "#6b0f1a", ink: "#fff3f0", muted: "#f0b9b0", pop: "#ffd166", onPop: "#3a0a10", shape: "#84202c" },
+  prism: {
+    bg: "#0a5560",
+    ink: "#f0fffd",
+    muted: "#a6dcd8",
+    pop: "#ffcf4a",
+    onPop: "#0a3a40",
+    shape: "#0f6e7a",
+    ring: ["#ff8fb8", "#9ff0e6", "#c9b6ff"],
+  },
+  almanac: { bg: "#d3f4de", ink: "#06210f", muted: "#2c5a3c", pop: "#d0241a", onPop: "#ffffff", shape: "#aee6c2" },
+  sprint: { bg: "#ff5a1f", ink: "#100200", muted: "#3a1000", pop: "#14147a", onPop: "#ffffff", shape: "#ff7a47" },
+  switchyard: { bg: "#bfe7ff", ink: "#031a2c", muted: "#1f4866", pop: "#c2186b", onPop: "#ffffff", shape: "#94d3f7" },
+  vow: { bg: "#5a3315", ink: "#fff6e8", muted: "#e8cfae", pop: "#ffc53d", onPop: "#3a1f0a", shape: "#74461f" },
 };
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -188,10 +197,14 @@ export interface ShareFacts {
   theme: ShareTheme;
   /** "Agent Wrapped 2026" (no year for an all-time report). */
   kicker: string;
-  /** Secondary trait badges ("Night Owl", "Multi-Tool"), strongest first, at most two. */
-  traits: string[];
+  /** Runner-up archetype as a modifier ("After Hours"), shown as "+ After Hours"; null for none. */
+  side: string | null;
+  /** Rare stamp text ("DAY ONE"), uppercase; null for none. */
+  stamp: string | null;
+  /** Polyglot only: the top three agents by turns with their share of all agent turns (the share ring). */
+  ring: { label: string; share: number }[] | null;
   year: number | null;
-  /** The one sentence, longest first preference: roast lines that pass the filters, then the persona line. */
+  /** The one sentence, in order of preference: the persona's copy lines, then roast lines that pass the filters. */
   sentences: string[];
   /** The big number, or null when the report has nothing to show (then no card should be made). */
   hero: { value: string; label: string; kind: "dollars" | "tokens" | "turns" | "conversations" } | null;
@@ -222,7 +235,7 @@ function roastAllowed(line: string, r: WrappedReport, redact: boolean): boolean 
 }
 
 export function shareFacts(r: WrappedReport, opts: { redact?: boolean } = {}): ShareFacts {
-  const persona = pickPersona(r);
+  const persona = pickPersona(r, { redact: opts.redact });
   const theme = SHARE_THEMES[persona.theme];
   const cost = r.totals.cost;
   const tokens = r.totals.tokens.total;
@@ -289,13 +302,20 @@ export function shareFacts(r: WrappedReport, opts: { redact?: boolean } = {}): S
 
   const normalizeAmPm = (s: string) => s.replace(/\b(1[0-2]|[1-9]) (AM|PM)\b/g, (_, n, ap) => `${n} ${ap.toLowerCase()}`);
   const peak = sum(r.hours) > 0 && r.busiest.hour !== null ? { hour: r.busiest.hour, label: shareHour(r.busiest.hour) } : null;
-  const sentences = [...r.roast.filter((l) => l && roastAllowed(l, r, !!opts.redact)).map(normalizeAmPm), persona.line];
+  const sentences = [...persona.lines, ...r.roast.filter((l) => l && roastAllowed(l, r, !!opts.redact)).map(normalizeAmPm)];
+  const agentTurns = sum(active.map((a) => a.turns));
+  const ring =
+    persona.id === "polyglot" && theme.ring && active.length >= 3 && agentTurns > 0
+      ? active.slice(0, 3).map((a) => ({ label: AGENT_LABEL[a.agent] ?? a.agent, share: a.turns / agentTurns }))
+      : null;
 
   return {
     persona,
     theme,
     kicker: r.year ? `Agent Wrapped ${r.year}` : "Agent Wrapped",
-    traits: persona.traits.map((t) => t.label),
+    side: persona.side?.label ?? null,
+    stamp: persona.stamp?.text ?? null,
+    ring,
     year: r.year,
     sentences,
     hero,
@@ -422,6 +442,23 @@ interface Layout {
     noBadgeShift: number;
   };
   footer: { y: number; command: number; url?: number; commandRight?: boolean };
+  /** Side label: its own pop line above the sentence (story), or after the kicker in the same row (wide, square). */
+  side: { own: boolean; size: number };
+  /** Stamp: a tilted ink rectangle centred at (cx, cy). Left edge never under minX (clear of the dial marks). */
+  stamp: {
+    cx: number;
+    cy: number;
+    h: number;
+    radius: number;
+    text: number;
+    min: number;
+    maxWidth: number;
+    minX: number;
+    maxX: number;
+    ringCy?: number;
+  };
+  /** Share ring (Polyglot): stroke width. The dial moves down by ringShift so its top mark clears the sentence. */
+  ring: { stroke: number; shift: number };
 }
 
 const LAYOUTS: Record<ShareFormat, Layout> = {
@@ -437,6 +474,9 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
     badge: { h: 68, top: 1384, text: 34, pad: 32, maxWidth: 888 },
     stats: { xs: [96, 404, 712], width: 276, value: 50, valueMin: 38, valueY: 1520, label: 28, labelY: 1560, noBadgeShift: 84 },
     footer: { y: 1624, command: 28, url: 26 },
+    side: { own: true, size: 44 },
+    stamp: { cx: 856, cy: 1030, h: 56, radius: 8, text: 28, min: 24, maxWidth: 276, minX: 724, maxX: 1000 },
+    ring: { stroke: 10, shift: 20 },
   },
   wide: {
     margin: 64,
@@ -450,6 +490,9 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
     badge: { h: 56, top: 478, text: 28, pad: 24, centerX: 938, maxWidth: 2 * (1200 - 64 - 938) },
     stats: { xs: [744, 964], width: 200, value: 44, valueMin: 34, valueY: 590, label: 24, labelY: 620, noBadgeShift: 0 },
     footer: { y: 620, command: 24 },
+    side: { own: false, size: 28 },
+    stamp: { cx: 1056, cy: 72, h: 44, radius: 6, text: 24, min: 22, maxWidth: 220, minX: 972, maxX: 1188, ringCy: 46 },
+    ring: { stroke: 8, shift: 0 },
   },
   square: {
     margin: 88,
@@ -461,6 +504,9 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
     hero: { size: 170, min: 104, width: 520, y: 840 },
     heroLabel: { size: 32, y: 892, lines: 2, step: 40, width: 520 },
     footer: { y: 1010, command: 28, url: 26 },
+    side: { own: false, size: 34 },
+    stamp: { cx: 900, cy: 76, h: 52, radius: 8, text: 28, min: 24, maxWidth: 280, minX: 640, maxX: 1040 },
+    ring: { stroke: 8, shift: 0 },
   },
 };
 
@@ -490,23 +536,17 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
       `<text x="${num(x)}" y="${num(y)}" font-family="${a.mono ? SHARE_MONO : SHARE_SANS}" font-size="${a.size}" font-weight="${a.weight}" fill="${a.fill}"${a.anchor && a.anchor !== "start" ? ` text-anchor="${a.anchor}"` : ""}${a.spacing ? ` letter-spacing="${num(a.spacing)}"` : ""}>${esc(s)}</text>`,
     );
 
-  // Kicker, then the traits on the same line in ink ("Agent Wrapped 2026 · Night Owl · Multi-Tool"). Two traits if
-  // they fit at the kicker size, else one, else the kicker alone.
-  const kickerW = L.name.width;
-  let traitText = "";
-  for (let n = f.traits.length; n > 0; n--) {
-    const s = f.traits
-      .slice(0, n)
-      .map((x) => ` · ${x}`)
-      .join("");
-    if (shareTextWidth(f.kicker + s, L.kicker.size, 700) <= kickerW) {
-      traitText = s;
-      break;
+  // Kicker. On wide and square the side label follows in the same row (pop, 20px gap) when the row still fits.
+  text(P, L.kicker.y, f.kicker, { size: L.kicker.size, weight: 700, fill: t.muted });
+  const sideText = f.side ? `+ ${f.side}` : null;
+  let sideShown = false;
+  if (sideText && !L.side.own) {
+    const x = P + shareTextWidth(f.kicker, L.kicker.size, 700) + 20;
+    if (x + shareTextWidth(sideText, L.side.size, 700) <= P + L.name.width) {
+      text(x, L.kicker.y, sideText, { size: L.side.size, weight: 700, fill: t.pop });
+      sideShown = true;
     }
   }
-  out.push(
-    `<text x="${P}" y="${L.kicker.y}" font-family="${SHARE_SANS}" font-size="${L.kicker.size}" font-weight="700" fill="${t.muted}">${esc(f.kicker)}${traitText ? `<tspan fill="${t.ink}">${esc(traitText)}</tspan>` : ""}</text>`,
-  );
 
   // Archetype, two lines, broken after "The". Both lines share one size; -3% tracking.
   // Measure without tracking credit because some SVG rasterizers ignore negative letter-spacing.
@@ -517,18 +557,59 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
     text(P - nameSize * 0.04, L.name.y + i * L.name.step, l, { size: nameSize, weight: 800, fill: t.ink, spacing: -nameSize * 0.03 }),
   );
 
-  // One sentence: the first roast line that fits, else the persona line (always short enough).
+  // Story: the side takes the sentence's first row and the sentence gives up one line (its last baseline stays put).
+  let sentenceY = L.sentence.y;
+  let sentenceLines = L.sentence.lines;
+  if (sideText && L.side.own && fitSize(sideText, L.sentence.width, L.side.size, L.side.size, 700)) {
+    text(P, L.sentence.y, sideText, { size: L.side.size, weight: 700, fill: t.pop });
+    sentenceY += L.sentence.step;
+    sentenceLines -= 1;
+    sideShown = true;
+  }
+
+  // One sentence: the first copy line that fits, then the roast lines.
   let sentence: string[] | null = null;
   for (const s of f.sentences) {
-    sentence = wrapBalanced(s, L.sentence.size, 600, L.sentence.width, L.sentence.lines);
+    sentence = wrapBalanced(s, L.sentence.size, 600, L.sentence.width, sentenceLines);
     if (sentence) break;
   }
-  sentence?.forEach((l, i) => text(P, L.sentence.y + i * L.sentence.step, l, { size: L.sentence.size, weight: 600, fill: t.ink }));
+  sentence?.forEach((l, i) => text(P, sentenceY + i * L.sentence.step, l, { size: L.sentence.size, weight: 600, fill: t.ink }));
 
   // The dial.
+  const ringOn = !!(f.peak && f.ring && t.ring);
+  const dialBase = L.dial;
+  const d = ringOn
+    ? { ...dialBase, cy: dialBase.cy + L.ring.shift, hourY: dialBase.hourY + L.ring.shift, labelY: dialBase.labelY + L.ring.shift }
+    : dialBase;
+  // Clock marks sit this far outside the disc (further with the ring, so they clear it).
+  const markGap = ringOn ? 16 + L.ring.stroke / 2 + 8 : 10;
   if (f.peak) {
-    const d = L.dial;
     out.push(`<circle cx="${d.cx}" cy="${d.cy}" r="${d.r}" fill="${t.shape}"/>`);
+    const tones = t.ring;
+    if (ringOn && f.ring && tones) {
+      // Share ring: arcs clockwise from 12 o'clock, one per top agent, the rest in shape; 3° gaps between arcs
+      // (plus the round caps' reach, so the caps never touch).
+      const R = d.r + 16;
+      const sw = L.ring.stroke;
+      const gap = 3 + ((sw / R) * 180) / Math.PI;
+      const rest = Math.max(0, 1 - sum(f.ring.map((x) => x.share)));
+      const parts = [...f.ring.map((x, i) => ({ share: x.share, color: tones[i] })), { share: rest, color: t.shape }];
+      const pt = (deg: number) => {
+        const a = ((deg - 90) * Math.PI) / 180;
+        return `${num(d.cx + Math.cos(a) * R)} ${num(d.cy + Math.sin(a) * R)}`;
+      };
+      let at = 0;
+      for (const part of parts) {
+        const span = part.share * 360;
+        const from = at + gap / 2;
+        const to = at + span - gap / 2;
+        at += span;
+        if (to - from <= 0.5) continue;
+        out.push(
+          `<path d="M ${pt(from)} A ${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${pt(to)}" fill="none" stroke="${part.color}" stroke-width="${sw}" stroke-linecap="round"/>`,
+        );
+      }
+    }
     const busiest = Math.max(...f.hours);
     const spokes: string[] = [];
     let peakSpoke = "";
@@ -561,7 +642,7 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
     centred("peak hour", d.labelY, d.label, 600, t.muted);
     // Cardinal clock marks outside the disc so viewers immediately read the 24-hour layout (midnight at top).
     const mark = L.floor;
-    const gap = 10;
+    const gap = markGap;
     text(d.cx, d.cy - d.r - gap, "12a", { size: mark, weight: 600, fill: t.muted, anchor: "middle" });
     text(d.cx + d.r + gap, d.cy + mark * 0.36, "6a", { size: mark, weight: 600, fill: t.muted, anchor: "start" });
     text(d.cx, d.cy + d.r + gap + mark * 0.72, "12p", { size: mark, weight: 600, fill: t.muted, anchor: "middle" });
@@ -573,7 +654,12 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
 
   // Hero number and its label.
   if (f.hero) {
-    const size = fitSize(f.hero.value, L.hero.width, L.hero.size, L.hero.min, 800, 0) ?? L.hero.min;
+    // On the square the hero sits left of the dial: keep it clear of the "6p" mark.
+    const heroWidth =
+      format === "square" && f.peak
+        ? Math.min(L.hero.width, d.cx - d.r - markGap - shareTextWidth("6p", L.floor, 600) - 16 - P)
+        : L.hero.width;
+    const size = fitSize(f.hero.value, heroWidth, L.hero.size, L.hero.min, 800, 0) ?? L.hero.min;
     text(P - size * 0.03, L.hero.y - noDialShift, f.hero.value, { size, weight: 800, fill: t.ink, spacing: -size * 0.03 });
     let label = f.hero.label;
     if (format === "square" && f.planShort && f.hero.kind === "dollars")
@@ -621,14 +707,40 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
     }
   }
 
+  // Stamp: an ink rectangle with bg text, uppercase, tilted -8°. Shrinks to its own minimum (a little under the
+  // floor: short, uppercase, 800 weight), else it is dropped.
+  let stampShown = false;
+  if (f.stamp) {
+    const st = L.stamp;
+    for (let z = st.text; z >= st.min && !stampShown; z--) {
+      const pad = Math.round(z * 0.6);
+      const w = Math.ceil(shareTextWidth(f.stamp, z, 800, { spacing: z * 0.04 }) + 2 * pad);
+      if (w > st.maxWidth || w > st.maxX - st.minX) continue;
+      const cx = Math.min(Math.max(st.cx, st.minX + w / 2), st.maxX - w / 2);
+      const cy = ringOn && st.ringCy ? st.ringCy : st.cy;
+      out.push(
+        `<g transform="rotate(-8 ${num(cx)} ${cy})"><rect x="${num(cx - w / 2)}" y="${cy - st.h / 2}" width="${w}" height="${st.h}" rx="${st.radius}" fill="${t.ink}"/>`,
+      );
+      text(cx, cy + z * 0.36, f.stamp, { size: z, weight: 800, fill: t.bg, anchor: "middle", spacing: z * 0.04 });
+      out.push("</g>");
+      stampShown = true;
+    }
+  }
+
   // Footer: the command (mono), and the landing URL on story and square.
   text(P, L.footer.y, SHARE_RUN, { size: L.footer.command, weight: 500, fill: t.muted, mono: true });
   if (L.footer.url) text(W - P, L.footer.y, SHARE_URL, { size: L.footer.url, weight: 600, fill: t.muted, anchor: "end" });
 
   const aria = [
     f.kicker,
-    f.persona.name,
-    f.traits.length ? f.traits.join(", ") : null,
+    [
+      f.persona.name,
+      sideShown && f.side ? `plus ${f.side}` : null,
+      stampShown && f.stamp ? `stamped ${f.stamp}` : null,
+      f.ring && ringOn ? f.ring.map((x) => `${x.label} ${Math.round(x.share * 100)}%`).join(", ") : null,
+    ]
+      .filter(Boolean)
+      .join(", "),
     sentence?.join(" "),
     f.hero ? `${f.hero.value} ${f.hero.label}` : null,
   ]

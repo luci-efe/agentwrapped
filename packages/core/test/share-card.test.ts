@@ -9,10 +9,14 @@ import {
   countScore,
   demoReport,
   emptyDataset,
+  esc,
   longestActiveMs,
+  PERSONA_LINE_MAX,
+  personaLines,
   personaScores,
   personaSignals,
   pickPersona,
+  pickStamp,
   rankPersonas,
   renderShareSvg,
   SCORE_EPSILON,
@@ -166,7 +170,8 @@ describe("renderShareSvg", () => {
     expect(f.stats.map((s) => s.id)).not.toContain("projects");
     expect(f.stats.map((s) => s.id)).not.toContain("first");
     const svg = renderShareSvg(r, "story");
-    expect(svg).not.toContain("<rect x=");
+    // The plan badge is the only pill (rx = half its 68px height); the stamp is a square-cornered ink tag.
+    expect(svg).not.toMatch(/<rect [^>]*rx="34"/);
     expect(texts(svg).join(" ")).not.toContain("back");
   });
 
@@ -209,10 +214,28 @@ describe("renderShareSvg", () => {
   });
 
   test("escapes markup in anything that came from the data", () => {
+    // Roast lines are the card's fallback sentence (the copy line comes first), so test the shared sentence path
+    // through the first preference: a plan label quoted by the Arbitrageur's copy, and a model name in the stats.
+    const r = personaReport({ cost: 4_000, paid: 200, longest: null, streak: 0 });
+    r.plan = { ...r.plan!, label: "<script>&" };
+    r.models = [{ model: "x<b>&y", turns: 10, tokens: 10, cost: 1, turnShare: 0.5 }];
+    r.totals = { ...r.totals, activeDays: 0 };
+    const lines = pickPersona(r).lines.filter((l) => l.includes("<script>"));
+    expect(lines.length).toBe(1);
+    for (const fmt of FORMATS) {
+      const svg = renderShareSvg(r, fmt);
+      expect(svg).not.toContain("<script>");
+      expect(svg).not.toContain("<b>");
+    }
+    const story = renderShareSvg(r, "story");
+    expect(story).toContain("X&lt;b&gt;&amp;y");
+  });
+
+  test("a roast line is still escaped when it is the sentence used", () => {
     const r = { ...bare(demoReport()), roast: ["Fixed <script> & friends at 3 am."] };
-    const svg = renderShareSvg(r, "story");
-    expect(svg).not.toContain("<script>");
-    expect(svg).toContain("&lt;script&gt; &amp; friends");
+    const f = shareFacts(r);
+    expect(f.sentences).toContain("Fixed <script> & friends at 3 am.");
+    expect(esc("Fixed <script> & friends")).toBe("Fixed &lt;script&gt; &amp; friends");
   });
 
   test("text stays on the card: every line fits the width, measured", () => {
@@ -336,9 +359,14 @@ describe("pickPersona: one fixture per archetype", () => {
       clean(p.line);
       expect(p.name.startsWith("The ")).toBe(true);
       expect(SHARE_THEMES[p.theme]).toBeDefined();
-      for (const t of p.traits) {
-        clean(t.label);
-        expect(t.id).not.toBe(p.id);
+      expect(p.lines[0]).toBe(p.line);
+      for (const l of p.lines) {
+        clean(l);
+        expect(l.length).toBeLessThanOrEqual(PERSONA_LINE_MAX);
+      }
+      if (p.side) {
+        clean(p.side.label);
+        expect(p.side.id).not.toBe(p.id);
       }
       for (const f of FORMATS) {
         const svg = renderShareSvg(r, f);
@@ -363,11 +391,19 @@ describe("pickPersona: one fixture per archetype", () => {
     };
     for (const id of themes) {
       const t = SHARE_THEMES[id];
-      expect({ id, ink: ratio(t.ink, t.bg) >= 7 }).toEqual({ id, ink: true });
+      // Ink floor 6.5 (design doc section 2: sprint is the lowest, and every ink string is 28px or larger).
+      expect({ id, ink: ratio(t.ink, t.bg) >= 6.5 }).toEqual({ id, ink: true });
       expect({ id, muted: ratio(t.muted, t.bg) >= 4.5 }).toEqual({ id, muted: true });
       expect({ id, pop: ratio(t.pop, t.bg) >= 3 }).toEqual({ id, pop: true });
       expect({ id, onPop: ratio(t.onPop, t.pop) >= 4.5 }).toEqual({ id, onPop: true });
+      for (const tone of t.ring ?? []) expect({ id, tone, ring: ratio(tone, t.bg) >= 3 }).toEqual({ id, tone, ring: true });
     }
+    // Ring tones exist on the Polyglot theme only.
+    expect(
+      Object.entries(SHARE_THEMES)
+        .filter(([, t]) => t.ring)
+        .map(([id]) => id),
+    ).toEqual(["prism"]);
   });
 });
 
@@ -420,17 +456,20 @@ describe("pickPersona: guards and edge cases", () => {
   test("three agents where two have one turn each are not a Polyglot", () => {
     const p = pickPersona(personaReport({ agentTurns: [10_000, 1, 1] }));
     expect(p.id).not.toBe("polyglot");
-    expect(p.traits.map((t) => t.id)).not.toContain("polyglot");
+    expect(p.side?.id).not.toBe("polyglot");
   });
 
-  test("34/33/33 is a Polyglot, and the copy counts three agents", () => {
+  test("34/33/33 is a Polyglot, and the copy names three agents", () => {
     const p = pickPersona(personaReport({ agentTurns: [3_400, 3_300, 3_300] }));
     expect(p.id).toBe("polyglot");
-    expect(p.line).toStartWith("3 agents");
+    expect(p.lines).toContain("Claude Code 34%, Codex 33%, Cursor 33%. No favourites, officially.");
+    expect(p.lines).toContain("3 agents, one keyboard. None of them know about the others.");
   });
 
   test("Polyglot copy ignores a stray harness with under 5% of turns", () => {
-    expect(pickPersona(personaReport({ agentTurns: [3_400, 3_300, 3_290, 0, 0, 10] })).line).toStartWith("3 agents");
+    const lines = pickPersona(personaReport({ agentTurns: [3_400, 3_300, 3_290, 0, 0, 10] })).lines.join(" ");
+    expect(lines).toContain("3 agents");
+    expect(lines).not.toContain("4 agents");
   });
 
   test("no --plan: never the Arbitrageur, however much was spent", () => {
@@ -444,7 +483,7 @@ describe("pickPersona: guards and edge cases", () => {
     expect(pickPersona(personaReport({ automated: 9_000 })).id).toBe("conductor");
     const p = pickPersona(personaReport({ automated: 9_000, humansOnly: true }));
     expect(p.id).not.toBe("conductor");
-    expect(p.traits.map((t) => t.id)).not.toContain("conductor");
+    expect(p.side?.id).not.toBe("conductor");
   });
 
   test("time of day, weekend, Sprinter and Loyalist need 200 human turns", () => {
@@ -465,11 +504,11 @@ describe("pickPersona: guards and edge cases", () => {
     expect(pickPersona(r).id).not.toBe("night-shift");
   });
 
-  test("zero turns: Steady Hand, no traits, nothing undefined", () => {
+  test("zero turns: Steady Hand, no side, nothing undefined", () => {
     const r = personaReport({ humanTurns: 0, agentTurns: [0, 0], cost: 0, longest: null, streak: 0, projects: null, months: null });
     const p = pickPersona(r);
     expect(p.id).toBe("steady");
-    expect(p.traits).toEqual([]);
+    expect(p.side).toBeNull();
     clean(p.line);
     const s = personaSignals(r);
     for (const v of Object.values(s)) if (typeof v === "number") expect(Number.isFinite(v)).toBe(true);
@@ -481,7 +520,7 @@ describe("pickPersona: guards and edge cases", () => {
       const p = pickPersona(r);
       if (id === "sprinter") expect(p.id).toBe("steady");
       else expect(p.id).toBe(id);
-      expect(p.line).not.toMatch(/this year|all year/);
+      for (const l of p.lines) expect(l).not.toMatch(/this year|all year|of your year|of the year/);
     }
   });
 
@@ -501,44 +540,171 @@ describe("pickPersona: guards and edge cases", () => {
   });
 });
 
-describe("pickPersona: traits", () => {
-  test("up to two traits, strongest first, never the archetype itself", () => {
-    const p = pickPersona(personaReport({ night: 0.6, weekend: 0.5, streak: 45, projects: 9 }));
+describe("pickPersona: copy lines", () => {
+  test("the same report always gets the same line; reports that differ can get different ones", () => {
+    const spec = { night: 0.6 };
+    expect(pickPersona(personaReport(spec)).line).toBe(pickPersona(personaReport(spec)).line);
+    const seen = new Set<string>();
+    for (let n = 9_000; n < 9_060; n++) seen.add(pickPersona(personaReport({ ...spec, humanTurns: n, agentTurns: [n] })).line);
+    expect(seen.size).toBeGreaterThanOrEqual(2);
+  });
+
+  test("lines quote real numbers and drop variants whose numbers are missing", () => {
+    const night = personaLines("night-shift", personaReport({ night: 0.6 }));
+    expect(night).toContain("60% of your turns came after 10 pm. The agents don't sleep either.");
+    // The peak-hour variant needs a night peak hour.
+    const day = personaReport({ night: 0.2 });
+    expect(personaLines("night-shift", day).join(" ")).not.toContain("Peak hour");
+    // The Juggler's top-project variant needs the top project under half of the work.
+    const j = personaReport({ projects: 12 });
+    j.repos = { count: 12, active: 12, topShare: 0.3 };
+    expect(personaLines("juggler", j)).toContain("12 projects, and the busiest one got only 30% of you.");
+    j.repos = { count: 12, active: 12, topShare: 0.6 };
+    expect(personaLines("juggler", j).join(" ")).not.toContain("busiest one");
+  });
+
+  test("Sprinter lines name the month; Loyalist lines name the agent", () => {
+    const sp = pickPersona(personaReport({ months: [0, 0, 400, 150, 150, 150, 150, 0, 0, 0, 0, 0] }));
+    expect(sp.id).toBe("sprinter");
+    for (const l of sp.lines) expect(l).toContain("March");
+    const lo = pickPersona(personaReport({ agentTurns: [9_800, 200] }));
+    expect(lo.lines).toContain("98% Claude Code. You found the one.");
+  });
+
+  test("the card puts the copy line first, ahead of the roast", () => {
+    const r = personaReport({ night: 0.6 });
+    r.roast = ["A roast line that fits."];
+    const f = shareFacts(r);
+    expect(f.sentences[0]).toBe(f.persona.line);
+    expect(f.sentences.at(-1)).toBe("A roast line that fits.");
+  });
+});
+
+describe("pickPersona: side", () => {
+  test("the runner-up at score 1 or more becomes the side", () => {
+    // Night 2, streak 45 days (1.58), weekend 1.39.
+    const p = pickPersona(personaReport({ night: 0.6, weekend: 0.5, streak: 45 }));
     expect(p.id).toBe("night-shift");
-    expect(p.traits.map((t) => t.label)).toEqual(["Streak Keeper", "Weekend Warrior"]);
-    expect(p.traits[0].score).toBeGreaterThanOrEqual(p.traits[1].score);
+    expect(p.side?.label).toBe("Streak Keeper");
   });
 
-  test("a trait needs 0.75 of its threshold; below that, no badge", () => {
-    expect(pickPersona(personaReport({ night: 0.6, weekend: 0.27 })).traits.map((t) => t.id)).toEqual(["weekend"]);
-    expect(pickPersona(personaReport({ night: 0.6, weekend: 0.26 })).traits).toEqual([]);
+  test("the side needs 0.8 of its threshold; below that there is none", () => {
+    // Weekend 0.29 / 0.36 = 0.81 and 0.28 / 0.36 = 0.78.
+    expect(pickPersona(personaReport({ night: 0.6, weekend: 0.29 })).side?.label).toBe("Weekend Crew");
+    expect(pickPersona(personaReport({ night: 0.6, weekend: 0.28 })).side).toBeNull();
   });
 
-  test("Cliff Diver: cache-cliff dollars at 5% of spend or more", () => {
-    expect(pickPersona(personaReport({ night: 0.6, cost: 1_000, cliff: 60 })).traits.map((t) => t.label)).toEqual(["Cliff Diver"]);
-    expect(pickPersona(personaReport({ night: 0.6, cost: 1_000, cliff: 10 })).traits).toEqual([]);
-  });
-
-  test("Steady Hand can still carry traits", () => {
+  test("a Steady Hand can carry a side that nearly qualified", () => {
     const p = pickPersona(personaReport({ night: 0.25 }));
     expect(p.id).toBe("steady");
-    expect(p.traits.map((t) => t.label)).toEqual(["Night Owl"]);
+    expect(p.side?.label).toBe("After Hours");
   });
 
-  test("traits reach the card facts and the kicker line, and fall back when they do not fit", () => {
+  test("Loyalist, Arbitrageur and Steady Hand are never a side", () => {
+    expect(pickPersona(personaReport({ night: 0.6, agentTurns: [9_800, 200] })).side).toBeNull();
+    expect(pickPersona(personaReport({ night: 0.9, cost: 2_000, paid: 200 })).side).toBeNull();
+  });
+
+  test("named combos replace the label, in either order", () => {
+    expect(pickPersona(personaReport({ night: 0.6, morning: 0.3 })).side?.label).toBe("Never Logged Off");
+    expect(pickPersona(personaReport({ night: 0.35, morning: 0.4 })).side?.label).toBe("Never Logged Off");
+    expect(pickPersona(personaReport({ night: 0.4, longest: 30 })).side?.label).toBe("3 am Epic");
+    expect(pickPersona(personaReport({ streak: 60, weekend: 0.45 })).side?.label).toBe("No Days Off");
+    expect(pickPersona(personaReport({ automated: 6_000, agentTurns: [3_400, 3_300, 3_300] })).side?.label).toBe("Agent Orchestra");
+  });
+
+  test("the side reaches every card size and the caption facts", () => {
     const r = personaReport({ night: 0.6, weekend: 0.5, streak: 45 });
-    const f = shareFacts(r);
-    expect(f.traits).toEqual(["Streak Keeper", "Weekend Warrior"]);
+    expect(shareFacts(r).side).toBe("Streak Keeper");
     for (const fmt of FORMATS) {
       const svg = renderShareSvg(r, fmt);
-      expect(svg).toContain("Streak Keeper");
-      expect(svg).not.toMatch(/NaN|undefined/);
+      expect(texts(svg)).toContain("+ Streak Keeper");
+      expect(svg).toContain("plus Streak Keeper");
     }
-    // The kicker line never runs past the name column.
-    const svg = renderShareSvg(r, "wide");
-    const kicker = /<text[^>]*>(Agent Wrapped 2026)<tspan[^>]*>([^<]*)<\/tspan>/.exec(svg);
-    expect(kicker).not.toBeNull();
-    expect(shareTextWidth(kicker![1] + kicker![2], 28, 700)).toBeLessThanOrEqual(604);
+  });
+
+  test("on wide and square the kicker row never runs past the name column", () => {
+    const r = personaReport({ night: 0.6, morning: 0.3 });
+    for (const [fmt, size, width, x0] of [
+      ["wide", 28, 604, 64],
+      ["square", 34, 904, 88],
+    ] as const) {
+      const svg = renderShareSvg(r, fmt);
+      const m = new RegExp(`<text x="([\\d.]+)"[^>]*font-size="${size}"[^>]*>\\+ Never Logged Off</text>`).exec(svg);
+      expect(m).not.toBeNull();
+      expect(Number(m![1]) + shareTextWidth("+ Never Logged Off", size, 700)).toBeLessThanOrEqual(x0 + width);
+    }
+  });
+});
+
+describe("pickStamp", () => {
+  const base = { night: 0.6 };
+  test("each stamp fires on its own signal, and the rarest wins", () => {
+    expect(pickStamp(personaReport(base))).toBeNull();
+    expect(pickStamp(personaReport({ ...base, cost: 1_000, bigDay: 412 }))?.text).toBe("$412 IN A DAY");
+    expect(pickStamp(personaReport({ ...base, promptCount: 312 }))?.text).toBe("SAID IT 312×");
+    expect(pickStamp(personaReport({ ...base, firstDate: "2026-01-02" }))?.text).toBe("DAY ONE");
+    expect(pickStamp(personaReport({ ...base, modelShare: 0.9 }))?.text).toBe("ONE-MODEL");
+    expect(pickStamp(personaReport({ ...base, cacheShare: 0.96 }))?.text).toBe("CACHE BURNER");
+    const all = { ...base, cost: 1_000, bigDay: 412, promptCount: 312, firstDate: "2026-01-02", modelShare: 0.9, cacheShare: 0.96 };
+    expect(pickStamp(personaReport(all))?.id).toBe("big-day");
+  });
+
+  test("thresholds: just below never stamps", () => {
+    expect(pickStamp(personaReport({ ...base, cost: 1_000, bigDay: 79 }))).toBeNull(); // 7.9% of the year
+    expect(pickStamp(personaReport({ ...base, cost: 400, bigDay: 49 }))).toBeNull(); // under $50
+    expect(pickStamp(personaReport({ ...base, promptCount: 149 }))).toBeNull();
+    expect(pickStamp(personaReport({ ...base, firstDate: "2026-01-04" }))).toBeNull();
+    expect(pickStamp(personaReport({ ...base, modelShare: 0.849 }))).toBeNull();
+    expect(pickStamp(personaReport({ ...base, cacheShare: 0.949 }))).toBeNull();
+  });
+
+  test("Broken Record never shows with --redact, and Day One needs the report's own year", () => {
+    expect(pickStamp(personaReport({ ...base, promptCount: 312 }), { redact: true })).toBeNull();
+    const hidden = personaReport({ ...base, promptCount: 312 });
+    hidden.topPrompt = { text: "[hidden]", count: 312 };
+    expect(pickStamp(hidden)).toBeNull();
+    expect(pickStamp(personaReport({ ...base, firstDate: "2025-01-02" }))).toBeNull();
+    expect(pickStamp(personaReport({ ...base, firstDate: "2026-01-02", year: null }))).toBeNull();
+  });
+
+  test("the stamp renders on every size, never with prompt text, and is in the aria-label", () => {
+    const r = personaReport({ ...base, promptCount: 312 });
+    for (const fmt of FORMATS) {
+      const svg = renderShareSvg(r, fmt);
+      expect(texts(svg)).toContain("SAID IT 312×");
+      expect(svg).toContain("stamped SAID IT 312×");
+      expect(svg).toContain('transform="rotate(-8');
+      expect(svg).not.toContain("synthetic prompt");
+    }
+    expect(renderShareSvg(r, "story", { redact: true })).not.toContain("SAID IT");
+  });
+
+  test("the longest stamp texts (16 chars) still fit on every size, with and without the Polyglot ring", () => {
+    const cases = [
+      personaReport({ ...base, bigDay: 12_000, cost: 20_000 }),
+      personaReport({ ...base, promptCount: 99_999 }),
+      personaReport({ agentTurns: [4_000, 3_000, 2_000, 1_000], cacheShare: 0.96 }),
+    ];
+    for (const r of cases) {
+      const stamp = pickStamp(r)?.text ?? "";
+      expect(stamp.length).toBeGreaterThan(11);
+      for (const fmt of FORMATS) expect(renderShareSvg(r, fmt)).toContain(`stamped ${esc(stamp)}`);
+    }
+  });
+});
+
+describe("share ring (Polyglot)", () => {
+  test("three arcs plus the rest, only on the Polyglot card, agents in the aria-label", () => {
+    const r = personaReport({ agentTurns: [4_000, 3_000, 2_000, 1_000] });
+    expect(pickPersona(r).id).toBe("polyglot");
+    for (const fmt of FORMATS) {
+      const svg = renderShareSvg(r, fmt);
+      for (const tone of SHARE_THEMES.prism.ring ?? []) expect(svg).toContain(`stroke="${tone}"`);
+      expect((svg.match(/<path d="M [^"]* A /g) ?? []).length).toBe(4);
+      expect(svg).toContain("Claude Code 40%, Codex 30%, Cursor 20%");
+    }
+    expect(renderShareSvg(personaReport({ night: 0.6 }), "story")).not.toContain("<path");
   });
 });
 
@@ -618,13 +784,15 @@ describe("pickPersona: distribution over 2,000 synthetic developers", () => {
   test("every archetype at least 2%, none above 35%, Steady Hand between 10% and 35%", () => {
     const rand = seeded(20261208);
     const counts = new Map<ArchetypeId, number>(ALL_ARCHETYPES.map((id) => [id, 0]));
-    let withTraits = 0;
+    let withExtra = 0;
+    const stamps = new Map<string, number>();
     const N = 2_000;
     for (let i = 0; i < N; i++) {
       const { spec } = drawProfile(rand);
       const p = pickPersona(personaReport(spec));
       counts.set(p.id, (counts.get(p.id) ?? 0) + 1);
-      if (p.traits.length) withTraits++;
+      if (p.side || p.stamp) withExtra++;
+      if (p.stamp) stamps.set(p.stamp.id, (stamps.get(p.stamp.id) ?? 0) + 1);
     }
     const share = Object.fromEntries([...counts].map(([id, n]) => [id, n / N]));
     for (const id of ALL_ARCHETYPES) {
@@ -633,7 +801,9 @@ describe("pickPersona: distribution over 2,000 synthetic developers", () => {
     }
     expect(share.steady).toBeGreaterThanOrEqual(0.1);
     expect(share.steady).toBeLessThanOrEqual(0.35);
-    // Most cards carry at least one trait, so two people with the same archetype rarely get the same card.
-    expect(withTraits / N).toBeGreaterThan(0.5);
+    // Most cards carry a side or a stamp, so two people with the same archetype rarely get the same card.
+    expect(withExtra / N).toBeGreaterThan(0.5);
+    // Every stamp stays rare (design: 15% of cards or fewer).
+    for (const [id, n] of stamps) expect({ id, rare: n / N <= 0.15 }).toEqual({ id, rare: true });
   });
 });

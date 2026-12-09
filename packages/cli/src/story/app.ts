@@ -338,7 +338,13 @@ function Tiles({ tiles, ctx }: { tiles: { title: string; lines: string[] }[]; ct
 function Card({ b, ctx }: { b: Extract<Block, { t: "card" }>; ctx: Ctx }) {
   const { pal } = ctx;
   const out: ReactNode[] = [mutedText(pal, b.kicker, { key: "k" }), t({ key: "n", color: pal.hi, bold: true }, b.name)];
-  if (b.traits.length) out.push(fgText(pal, b.traits.join(" · "), { key: "tr" }));
+  if (b.side) out.push(t({ key: "sd", color: pal.hi, bold: true }, `+ ${b.side}`));
+  if (b.stamp)
+    out.push(
+      pal.fill
+        ? t({ key: "sp", color: pal.bg, backgroundColor: pal.fg, bold: true }, `[ ${b.stamp} ]`)
+        : t({ key: "sp", bold: true }, `[ ${b.stamp} ]`),
+    );
   if (b.sentence) out.push(fgText(pal, clampLines(b.sentence, ctx.inner, 2).join("\n"), { key: "s" }));
   if (b.hero) out.push(h(Box, { key: "h", marginTop: 1 }, h(Hero, { b: b.hero, ctx })));
   if (b.badge) out.push(h(Box, { key: "b" }, h(Chip, { text: b.badge, pal })));

@@ -2,6 +2,18 @@
 
 Updated 2026-12-08.
 
+## Archetype scoring v2 (branch feat/archetype-scoring-v2, local only, not pushed)
+
+- **Scoring:** each archetype scores signal / threshold; the winner needs 1 or more, else Steady Hand. Marathoner uses the windowed longest session (Fernando's 2026: 24.0 h, was 107.9 h). 12 archetypes; Regular, Juggler and Loyalist are new.
+- **Sub-archetype (side):** the runner-up at 0.8 or more becomes "+ Side" (Repo Hopper, After Hours, ...). Four named combos: Never Logged Off, 3 am Epic, No Days Off, Agent Orchestra. Never Steady, Loyalist or Arbitrageur.
+- **Stamps:** Big Day, Broken Record (off with --redact), Day One, One-Model, Cache Burner. Big days of $10,000 or more read "$12K IN A DAY".
+- **Copy and palette:** the design's lines and hex values from `docs/archetype-v2-design.md`, a variant picked per user, each 84 chars or less. Polyglot gets the 3-tone share ring.
+- **Fernando's real 2026 (aggregates only):** The Marathoner + Repo Hopper, no stamp (cache share 0.948, just under Cache Burner's 0.95).
+- **Synthetic spread (2,000 profiles):** Steady about 24%, Loyalist about 13%, the rest 4-8%; side or stamp on 66%; every stamp under 15%. Stamp rates rest on assumed, not measured, distributions.
+- **Verified:** 197 tests pass; typecheck, lint, build:cli and build:web pass. All 12 archetypes rendered to PNG on story, wide and square with side, stamp and ring, checked by eye: no overlaps.
+- **Deviations from the design:** side threshold 0.8 (not 1) for variety; stamp text can shrink to 22-24px (under the floor) with tighter padding and a wider box on story and square, because the 75% font width is not available in the renderer; stamp spots moved to clear the dial marks; on wide, the Polyglot stamp moves up to clear the ring; no 400 ms pacing in the terminal reveal.
+- **Not done:** review by QW Crítico and QW Diseño.
+
 ## Multi-agent sprint (2026-12-08, 13:20-13:55)
 
 - **Agents:** Claude Code, Codex, Cursor, Gemini CLI, OpenCode. Aider and Copilot CLI are not supported yet: no real files here and format not verified.

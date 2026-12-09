@@ -24,6 +24,13 @@ export interface PersonaSpec {
   cliff?: number;
   year?: number | null;
   humansOnly?: boolean;
+  /** Stamp signals (all off by default): busiest day in dollars, top prompt count, first session date, top model's
+   * share of turns, cache reads as a share of all tokens. */
+  bigDay?: number;
+  promptCount?: number;
+  firstDate?: string;
+  modelShare?: number;
+  cacheShare?: number;
 }
 
 /** Spread count over the given slots as evenly as whole numbers allow (remainder on the first slots). */
@@ -81,10 +88,22 @@ export function personaReport(spec: PersonaSpec = {}): WrappedReport {
     ...base,
     year: spec.year === undefined ? 2026 : spec.year,
     agents,
-    totals: { ...base.totals, turns: totalTurns, cost },
+    totals: {
+      ...base.totals,
+      turns: totalTurns,
+      cost,
+      tokens: { input: 1e5, output: 1e5, cacheRead: 1e6 * (spec.cacheShare ?? 0.8), cacheWrite: 0, total: 1e6 },
+    },
+    models: [{ model: "model-a", turns: totalTurns, tokens: 1e6, cost, turnShare: spec.modelShare ?? 0.6 }],
+    topPrompt: spec.promptCount ? { text: "synthetic prompt", count: spec.promptCount } : null,
+    firstSession: spec.firstDate ? { date: spec.firstDate, time: "09:00", agent: "claude", prompt: null } : null,
     hours,
     weekdays,
-    busiest: { hour: n > 0 ? busiestHour : null, weekday: n > 0 ? weekdays.indexOf(Math.max(...weekdays)) : null, day: null },
+    busiest: {
+      hour: n > 0 ? busiestHour : null,
+      weekday: n > 0 ? weekdays.indexOf(Math.max(...weekdays)) : null,
+      day: spec.bigDay ? { date: "2026-06-10", cost: spec.bigDay, turns: 100 } : null,
+    },
     longestSession: spec.longest === null ? null : { agent: "claude", activeHours: spec.longest ?? 2, turns: 40, date: "2026-05-04" },
     streak: { days: spec.streak ?? 5, from: "2026-05-01", to: "2026-05-05" },
     repos: spec.projects === null ? null : { count: spec.projects ?? 3, active: spec.projects ?? 3, topShare: 0.5 },

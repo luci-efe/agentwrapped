@@ -39,6 +39,17 @@ export function drawProfile(r: Rand): { profile: string; spec: PersonaSpec } {
     projects: int(r, 1, 6),
     months: months(r, turns, int(r, 1, 12), between(r, 1, 1.6)),
   };
+  // Stamp signals, independent of the habit profile. Made-up ranges.
+  base.cost = between(r, 40, 3_000);
+  // Most years have a flat busiest day (1% to 4% of spend); a few have one huge day.
+  const dayShare = () => 0.01 + 0.1 * r() ** 3;
+  base.bigDay = base.cost * dayShare();
+  // Assumed, not measured: most people's most repeated prompt ("continue", "yes") lands in the tens, and about
+  // one in ten sends it 150 times or more. Stamp rates here check the rule order, not real-world frequency.
+  base.promptCount = int(r, 2, 40) + Math.round(300 * r() ** 6);
+  base.firstDate = r() < 0.1 ? `2026-01-0${int(r, 1, 3)}` : `2026-0${int(r, 1, 9)}-1${int(r, 0, 9)}`;
+  base.modelShare = between(r, 0.3, 0.95);
+  base.cacheShare = between(r, 0.6, 0.975);
   const agentsFor = (k: number, lead: number) => shares(r, k, lead).map((s) => Math.round(s * turns));
   base.agentTurns = agentsFor(int(r, 1, 3), between(r, 0.55, 0.88));
 
@@ -51,7 +62,8 @@ export function drawProfile(r: Rand): { profile: string; spec: PersonaSpec } {
   if (p < 0.58) return { profile: "bots", spec: { ...base, automated: Math.round(turns * between(r, 0.15, 0.7)) } };
   if (p < 0.65) {
     const paid = 200;
-    return { profile: "subscription", spec: { ...base, paid, cost: paid * between(r, 1, 14) } };
+    const cost = paid * between(r, 1, 14);
+    return { profile: "subscription", spec: { ...base, paid, cost, bigDay: cost * dayShare() } };
   }
   if (p < 0.72) return { profile: "long sessions", spec: { ...base, longest: between(r, 4, 16) } };
   if (p < 0.79) return { profile: "daily", spec: { ...base, streak: int(r, 20, 120) } };
