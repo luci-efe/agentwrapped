@@ -2,11 +2,22 @@
   "name": "agentwrapped-monorepo",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "test": "bun test packages",
     "build:cli": "bun run --cwd packages/cli build",
     "build:web": "bun run --cwd apps/web build",
-    "check:staged": "bun scripts/check-staged.ts"
+    "check:staged": "bun scripts/check-staged.ts",
+    "lint": "biome check packages scripts",
+    "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd packages/cli typecheck"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10"
+  },
+  "overrides": {
+    "@types/node": "^22.20.7"
   }
 }

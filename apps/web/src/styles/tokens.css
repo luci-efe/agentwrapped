@@ -1,0 +1,155 @@
+/*
+ * Quick Wins tokens. Two layers (primitives -> semantic roles), OKLCH, light and dark.
+ * A product changes ONLY the "PRODUCT" block: fonts, the tint hue and its one accent.
+ * Components use semantic roles (bg-background, text-muted-foreground, bg-primary...), never raw values.
+ * Check contrast after every change: `bun run contrast`.
+ */
+
+:root {
+  /* ---- PRODUCT: change these ---- */
+  --font-sans-family: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display-family: var(--font-sans-family);
+  --font-mono-family: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --tint-h: 160; /* hue the neutrals lean toward; usually the accent hue */
+  --brand: oklch(0.5 0.12 160); /* the one accent, light theme. Must pass 4.5:1 on --background */
+  --brand-foreground: oklch(0.99 0.004 160); /* text on --brand, 4.5:1 minimum */
+  --brand-dark: oklch(0.78 0.13 160); /* the accent on dark backgrounds */
+  --brand-dark-foreground: oklch(0.18 0.03 160);
+  --radius: 0.5rem; /* one corner radius family per product */
+  /* ---- end PRODUCT ---- */
+
+  /* Motion: one curve family, three durations. Source: impeccable craft-floor, Vercel guidelines. */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+
+  color-scheme: light;
+}
+
+/*
+ * Semantic roles. Declared on :root AND on [data-product] so a product preset (src/styles/products/)
+ * re-tints everything below it, both on <html data-product="..."> and in a scoped preview.
+ */
+:root,
+[data-product] {
+  /* Neutrals, light. Tinted 0.004-0.012 chroma toward --tint-h so greys are not dead. */
+  --background: oklch(0.985 0.004 var(--tint-h));
+  --foreground: oklch(0.2 0.012 var(--tint-h));
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: oklch(0.95 0.006 var(--tint-h));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.955 0.006 var(--tint-h));
+  --muted-foreground: oklch(0.47 0.014 var(--tint-h)); /* 4.5:1+ on background and muted */
+  --accent: oklch(0.94 0.008 var(--tint-h)); /* shadcn "accent" = hover surface, not the brand */
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.53 0.2 27);
+  --success: oklch(0.5 0.13 150);
+  --warning: oklch(0.55 0.13 70);
+  --border: oklch(0.9 0.008 var(--tint-h)); /* decorative hairlines */
+  --input: oklch(0.62 0.012 var(--tint-h)); /* form control borders, 3:1 non-text */
+  --ring: var(--brand);
+  --chart-1: var(--brand);
+  --chart-2: oklch(0.6 0.02 var(--tint-h));
+  --chart-3: oklch(0.45 0.02 var(--tint-h));
+  --chart-4: oklch(0.75 0.02 var(--tint-h));
+  --chart-5: oklch(0.3 0.02 var(--tint-h));
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+.dark,
+.dark [data-product] {
+  --background: oklch(0.165 0.008 var(--tint-h));
+  --foreground: oklch(0.95 0.006 var(--tint-h));
+  --card: oklch(0.2 0.009 var(--tint-h));
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.22 0.01 var(--tint-h));
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand-dark);
+  --primary-foreground: var(--brand-dark-foreground);
+  --secondary: oklch(0.25 0.01 var(--tint-h));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.23 0.01 var(--tint-h));
+  --muted-foreground: oklch(0.72 0.012 var(--tint-h));
+  --accent: oklch(0.26 0.012 var(--tint-h));
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.7 0.17 25);
+  --success: oklch(0.75 0.13 150);
+  --warning: oklch(0.8 0.13 75);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.36);
+  --ring: var(--brand-dark);
+  --chart-1: var(--brand-dark);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans-family);
+  --font-heading: var(--font-display-family);
+  --font-display: var(--font-display-family);
+  --font-mono: var(--font-mono-family);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Type scale: 1.25 ratio at text sizes, bigger jumps at display. DESIGN.md §2. */
+  --text-display: clamp(2.5rem, 1.6rem + 4vw, 4.5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.035em;
+
+  --ease-out-quart: var(--ease-out-quart);
+  --ease-in-out: var(--ease-in-out);
+}

@@ -1,0 +1,42 @@
+/*
+ * Landing page, the one authored moment: the sample cut list gets struck through, line by line, once.
+ * The strike is a background stroke so it follows wrapped lines (box-decoration-break: clone).
+ */
+.cut {
+  text-decoration: none;
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+  background-size: 100% 0.14em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: cut-strike var(--duration-slow) var(--ease-out-quart) both;
+  animation-delay: calc(450ms + var(--i, 0) * 180ms);
+}
+
+@keyframes cut-strike {
+  from {
+    background-size: 0% 0.14em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cut {
+    animation: none;
+  }
+}
+
+/* Lineup: a slash between names, silent for screen readers. */
+.lineup > li:not(:last-child)::after {
+  content: "/" / "";
+  margin-inline-start: 0.25em;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+@media (forced-colors: active) {
+  .cut {
+    text-decoration: line-through;
+    background-image: none;
+  }
+}
