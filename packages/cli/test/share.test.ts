@@ -96,8 +96,8 @@ describe("links", () => {
 describe("files and system helpers", () => {
   test("file names carry the year, or all", () => {
     const r = demoReport();
-    expect(shareFileName(r, "story")).toBe("agent-wrapped-2026-story.png");
-    expect(shareFileName({ ...r, year: null }, "wide")).toBe("agent-wrapped-all-wide.png");
+    expect(shareFileName(r, "story")).toBe("agent-wrapped-2026-verdict-story.png");
+    expect(shareFileName({ ...r, year: null }, "wide")).toBe("agent-wrapped-all-verdict-wide.png");
   });
 
   test("default folder: Desktop/agent-wrapped-<year> when Desktop exists, else cwd/agent-wrapped-<year>", () => {
@@ -128,9 +128,9 @@ describe.skipIf(!canvasOk)("PNG render (needs @napi-rs/canvas)", () => {
     try {
       const res = await writeShareImages(demoReport(), { dir, clipboard: false });
       expect(res.files.map((f) => f.slice(dir.length + 1))).toEqual([
-        "agent-wrapped-2026-story.png",
-        "agent-wrapped-2026-wide.png",
-        "agent-wrapped-2026-square.png",
+        "agent-wrapped-2026-verdict-story.png",
+        "agent-wrapped-2026-verdict-wide.png",
+        "agent-wrapped-2026-verdict-square.png",
         "agent-wrapped-2026-stack-story.png",
         "agent-wrapped-2026-stack-wide.png",
         "agent-wrapped-2026-stack-square.png",

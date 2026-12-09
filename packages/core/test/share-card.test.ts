@@ -629,15 +629,16 @@ describe("pickPersona: side", () => {
     }
   });
 
-  test("on wide and square the kicker row never runs past the name column", () => {
+  test("on wide and square the side sits on its own row under the archetype name, inside the name column", () => {
     const r = personaReport({ night: 0.6, morning: 0.3 });
     for (const [fmt, size, width, x0] of [
       ["wide", 28, 604, 64],
-      ["square", 34, 904, 88],
+      ["square", 36, 904, 88],
     ] as const) {
       const svg = renderShareSvg(r, fmt);
-      const m = new RegExp(`<text x="([\\d.]+)"[^>]*font-size="${size}"[^>]*>\\+ Never Logged Off</text>`).exec(svg);
+      const m = new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)"[^>]*font-size="${size}"[^>]*>\\+ Never Logged Off</text>`).exec(svg);
       expect(m).not.toBeNull();
+      expect(Number(m![1])).toBe(x0);
       expect(Number(m![1]) + shareTextWidth("+ Never Logged Off", size, 700)).toBeLessThanOrEqual(x0 + width);
     }
   });

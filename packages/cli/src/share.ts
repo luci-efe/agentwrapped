@@ -42,7 +42,7 @@ export interface ShareResult {
 export const SHARE_ORDER: ShareFormat[] = ["story", "wide", "square"];
 
 export function shareFileName(r: WrappedReport, format: ShareFormat | DeckCardKind, variant?: ShareFormat): string {
-  const suffix = variant ? `${format}-${variant}` : format;
+  const suffix = variant ? `${format}-${variant}` : `verdict-${format}`;
   return `agent-wrapped-${r.year ?? "all"}-${suffix}.png`;
 }
 

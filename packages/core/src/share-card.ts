@@ -319,7 +319,7 @@ export function shareFacts(r: WrappedReport, opts: { redact?: boolean } = {}): S
   return {
     persona,
     theme,
-    kicker: r.year ? `Agent Wrapped ${r.year}` : "Agent Wrapped",
+    kicker: r.year ? `Agent Wrapped ${r.year} · The Verdict` : "Agent Wrapped · The Verdict",
     side: persona.side?.label ?? null,
     stamp: persona.stamp?.text ?? null,
     ring,
@@ -514,16 +514,16 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
   wide: {
     margin: 64,
     floor: 24,
-    kicker: { size: 28, y: 104 },
-    name: { size: 84, min: 60, step: 80, y: 190, width: 604 },
-    sentence: { size: 30, step: 38, y: 322, lines: 2, width: 604 },
+    kicker: { size: 26, y: 92 },
+    name: { size: 84, min: 60, step: 76, y: 172, width: 604 },
+    sentence: { size: 28, step: 34, y: 304, lines: 2, width: 604 },
     dial: { cx: 938, cy: 256, r: 152, inner: 80, min: 14, max: 50, stroke: 12, hour: 40, hourY: 264, label: 24, labelY: 294 },
-    hero: { size: 130, min: 88, width: 620, y: 500 },
-    heroLabel: { size: 26, y: 540, lines: 1, step: 32, width: 620 },
+    hero: { size: 130, min: 88, width: 620, y: 504 },
+    heroLabel: { size: 26, y: 544, lines: 1, step: 32, width: 620 },
     badge: { h: 56, top: 478, text: 28, pad: 24, centerX: 938, maxWidth: 2 * (1200 - 64 - 938) },
     stats: { xs: [744, 964], width: 200, value: 44, valueMin: 34, valueY: 590, label: 24, labelY: 620, noBadgeShift: 0 },
-    footer: { y: 620, command: 24 },
-    side: { own: false, size: 28, shift: 0 },
+    footer: { y: 622, command: 24 },
+    side: { own: true, size: 28, shift: 0 },
     stamp: {
       // Top right beside the dial's "12a"; a stamp too long for that corner goes under the sentence, right of the hero label.
       areas: [
@@ -544,14 +544,14 @@ const LAYOUTS: Record<ShareFormat, Layout> = {
   square: {
     margin: 88,
     floor: 28,
-    kicker: { size: 34, y: 150 },
-    name: { size: 112, min: 84, step: 104, y: 272, width: 904 },
-    sentence: { size: 38, step: 48, y: 452, lines: 2, width: 904 },
+    kicker: { size: 32, y: 144 },
+    name: { size: 112, min: 84, step: 102, y: 260, width: 904 },
+    sentence: { size: 36, step: 44, y: 434, lines: 2, width: 904 },
     dial: { cx: 808, cy: 768, r: 140, inner: 70, min: 14, max: 52, stroke: 10, hour: 38, hourY: 778, label: 28, labelY: 808 },
     hero: { size: 170, min: 104, width: 520, y: 840 },
     heroLabel: { size: 32, y: 892, lines: 2, step: 40, width: 520 },
     footer: { y: 1010, command: 28, url: 26 },
-    side: { own: false, size: 34, shift: 0 },
+    side: { own: true, size: 36, shift: 0 },
     stamp: {
       areas: [
         { cx: 900, cy: 76, x0: 640, x1: 1040, y0: 24, y1: 120 },
@@ -749,13 +749,13 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
     text(P - nameSize * 0.04, L.name.y + i * L.name.step, l, { size: nameSize, weight: 800, fill: t.ink, spacing: -nameSize * 0.03 }),
   );
 
-  // Story: the side takes the sentence's first row and the sentence gives up one line (its last baseline stays put).
+  // Side label sits directly under the archetype name on every format, right above the sentence.
   let sentenceY = L.sentence.y;
   let sentenceLines = L.sentence.lines;
   if (sideText && L.side.own && fitSize(sideText, L.sentence.width, L.side.size, L.side.size, 700)) {
     text(P, L.sentence.y, sideText, { size: L.side.size, weight: 700, fill: t.pop });
-    sentenceY += L.sentence.step;
-    sentenceLines -= 1;
+    sentenceY += L.sentence.step + (format === "story" ? 0 : 4);
+    if (format === "story") sentenceLines -= 1;
     sideShown = true;
   }
 
