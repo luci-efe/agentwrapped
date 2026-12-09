@@ -7,7 +7,7 @@ export const site = {
   description:
     "Your year with coding agents, wrapped in your terminal, plus a cut list of what to stop paying for. Runs locally. Sends nothing.",
   url: "https://wrapped.agenticengineering.agency",
-  ogImage: "/og.png",
+  ogImage: "/og-v2.png",
   repoUrl: "https://github.com/luci-efe/agentwrapped",
   /** The npm name lives in @agentwrapped/core (it is not final); every command on the page derives from it. */
   npx: `npx ${PACKAGE_NAME}`,
