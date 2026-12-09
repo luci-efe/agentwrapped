@@ -1,12 +1,12 @@
 {
-  "name": "agent-wrapped",
+  "name": "ai-agent-wrapped",
   "version": "0.1.0",
   "description": "Your year with coding agents: a share card and a cut list, from local logs. Nothing leaves your machine.",
   "license": "MIT",
   "homepage": "https://wrapped.agenticengineering.agency",
   "repository": {
     "type": "git",
-    "url": "https://github.com/luci-efe/agentwrapped.git",
+    "url": "git+https://github.com/luci-efe/agentwrapped.git",
     "directory": "packages/cli"
   },
   "bugs": {
@@ -26,7 +26,7 @@
   ],
   "type": "module",
   "bin": {
-    "agent-wrapped": "dist/cli.js",
+    "ai-agent-wrapped": "dist/cli.js",
     "agentwrapped": "dist/cli.js"
   },
   "files": [

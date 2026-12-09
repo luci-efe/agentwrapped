@@ -25,7 +25,7 @@ import { PRIVACY_LINE, renderTerminal } from "./terminal";
 import { runWatch } from "./watch";
 
 const VERSION = "0.1.0";
-const HELP = `Usage: npx agent-wrapped [watch] [options]
+const HELP = `Usage: npx ai-agent-wrapped [watch] [options]
 
 Your year with coding agents, from the logs on this machine.
 
