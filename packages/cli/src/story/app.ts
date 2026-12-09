@@ -98,6 +98,7 @@ function blockHeight(b: Block, inner: number, digits: DigitMode | "text", chart:
       return 1 + Math.max(...b.tiles.map((t) => t.lines.length)) + 2;
     case "card": {
       let n = 2;
+      if (b.side && b.name.length + 4 + b.side.length > inner) n += 1;
       if (b.sentence) n += Math.min(2, wrapWords(b.sentence, inner).length);
       if (b.hero) n += 1 + (digits === "text" ? 1 : digitHeight(digits)) + 1;
       if (b.badge) n += 1;
@@ -337,7 +338,25 @@ function Tiles({ tiles, ctx }: { tiles: { title: string; lines: string[] }[]; ct
 
 function Card({ b, ctx }: { b: Extract<Block, { t: "card" }>; ctx: Ctx }) {
   const { pal } = ctx;
-  const out: ReactNode[] = [mutedText(pal, b.kicker, { key: "k" }), t({ key: "n", color: pal.hi, bold: true }, b.name)];
+  const sideInline = !!b.side && b.name.length + 4 + b.side.length <= ctx.inner;
+  const kickerRow = b.stamp
+    ? h(
+        Box,
+        { key: "k", flexDirection: "row", justifyContent: "space-between", width: ctx.inner },
+        mutedText(pal, b.kicker),
+        t({ color: pal.hi, bold: true }, b.stamp),
+      )
+    : mutedText(pal, b.kicker, { key: "k" });
+  const titleRow = sideInline
+    ? h(
+        Box,
+        { key: "n", flexDirection: "row" },
+        t({ color: pal.hi, bold: true }, b.name),
+        t({ color: pal.hi2 ?? pal.fg, bold: true }, `  + ${b.side}`),
+      )
+    : t({ key: "n", color: pal.hi, bold: true }, b.name);
+  const out: ReactNode[] = [kickerRow, titleRow];
+  if (b.side && !sideInline) out.push(t({ key: "sd", color: pal.hi2 ?? pal.fg, bold: true }, `+ ${b.side}`));
   if (b.sentence) out.push(fgText(pal, clampLines(b.sentence, ctx.inner, 2).join("\n"), { key: "s" }));
   if (b.hero) out.push(h(Box, { key: "h", marginTop: 1 }, h(Hero, { b: b.hero, ctx })));
   if (b.badge) out.push(h(Box, { key: "b" }, h(Chip, { text: b.badge, pal })));
@@ -512,7 +531,7 @@ export function Frame(props: FrameProps) {
     mutedText(base, `${props.index + 1}/${props.total}`),
   );
   const endPopup = props.endHint
-    ? h(Box, { justifyContent: "center" }, h(Chip, { text: "End of story · Press q or Ctrl+C to quit (r to replay)", pal: base }))
+    ? h(Box, { justifyContent: "center" }, t({ color: base.hi, bold: true }, "End of story · r replay · q quit"))
     : h(Box, { height: 1 });
 
   if (lay.plain)

@@ -49,6 +49,10 @@ export type Block =
       t: "card";
       kicker: string;
       name: string;
+      /** Runner-up archetype as a modifier ("After Hours"), or null. */
+      side: string | null;
+      /** Rare stamp ("DAY ONE"), or null. */
+      stamp: string | null;
       sentence: string | null;
       hero: HeroBlock | null;
       stats: { value: string; label: string }[];
@@ -591,6 +595,8 @@ export function buildSlides(r: WrappedReport, opts: SlideOptions = {}): Slide[] 
         t: "card",
         kicker: facts.kicker,
         name: facts.persona.name,
+        side: facts.side,
+        stamp: facts.stamp,
         sentence: facts.sentences[0] ?? null,
         hero,
         stats: facts.stats.filter((s) => s.value && s.label).slice(0, 3),

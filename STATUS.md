@@ -2,6 +2,27 @@
 
 Updated 2026-12-08.
 
+## Archetype scoring v2 (branch feat/archetype-scoring-v2, local only, not pushed)
+
+- **Scoring:** each archetype scores signal / threshold; the winner needs 1 or more, else Steady Hand. Marathoner uses the windowed longest session (Fernando's 2026: 24.0 h, was 107.9 h). 12 archetypes; Regular, Juggler and Loyalist are new.
+- **Sub-archetype (side):** the runner-up at 0.8 or more becomes "+ Side" (Repo Hopper, After Hours, ...). Four named combos: Never Logged Off, 3 am Epic, No Days Off, Agent Orchestra. Never Steady, Loyalist or Arbitrageur.
+- **Stamps:** Big Day, Broken Record (off with --redact), Day One, One-Model, Cache Burner. Big days of $10,000 or more read "$12K IN A DAY".
+- **Copy and palette:** the design's lines and hex values from `docs/archetype-v2-design.md`, a variant picked per user, each 84 chars or less. Polyglot gets the 3-tone share ring.
+- **Fernando's real 2026 (aggregates only):** The Marathoner + Repo Hopper, no stamp (cache share 0.948, under Cache Burner's 0.97).
+- **Synthetic spread (2,000 profiles):** Steady about 24%, Loyalist about 13%, the rest 4-8%; side or stamp on 66%; every stamp under 15%. Stamp rates rest on assumed, not measured, distributions.
+- **Verified (first pass):** 197 tests pass; typecheck, lint, build:cli and build:web pass. All 12 archetypes rendered to PNG on story, wide and square with side, stamp and ring, checked by eye: no overlaps.
+- **Deviations from the design:** side threshold 0.8 (not 1) for variety; stamp text can shrink to 22-24px (under the floor) with tighter padding and a wider box on story and square, because the 75% font width is not available in the renderer; stamp spots moved to clear the dial marks; on wide, the Polyglot stamp moves up to clear the ring; no 400 ms pacing in the terminal reveal.
+- **Rework, 7 QA fixes (2026-12-08):**
+  - Story with a side: dial, hero and stats move down 32px. Sentence to "12a" is now 44px (was about 8).
+  - Story Polyglot: dial moves 20px for the ring, hero and stats move 32px. Sentence to "12a" 65px, "12p" to hero 34px.
+  - Story Polyglot stamp: CACHE BURNER sits 35.5px from the ring (needs 32).
+  - Stamps are placed by measured geometry: the rotated box keeps 24px from every edge and 32px (story) or 16px (wide, square) from every text, the dial and the ring, else it shrinks (floor 22px on wide, 24px elsewhere) or takes a fallback spot. Wide fallback is bottom centre beside the hero label; wide ONE-MODEL stays top right, 26px from the top edge, 28px from "12a".
+  - Story footer may drop from y 1624 to 1660 (the design's spot) when a side, ring and plan badge all show; only then the hero shrinks (184 to 145px in the worst case). Footer bottom 1664, inside the 1680 safe zone.
+  - Cache Burner at 0.97 (side threshold stays 0.8). ONE-MODEL needs 10 or more turns.
+  - Singular counts: "1 day active", "1 session", "1 turn", "1 day" on cards, deck, terminal, closing line and caption.
+- **Rework verified:** 209 tests pass (13 new: thresholds, singular labels, story spacing, stamp edge and clearance on all three sizes); typecheck, lint, build:cli, build:web pass. About 20 synthetic cards rendered and measured by rasterizing parts of each card; story with side, story Polyglot with side and stamp, wide standard with stamp and wide Polyglot with stamp checked by eye.
+- **Not done:** review by QW Crítico and QW Diseño, including the new wide bottom-centre stamp spot.
+
 ## Multi-agent sprint (2026-12-08, 13:20-13:55)
 
 - **Agents:** Claude Code, Codex, Cursor, Gemini CLI, OpenCode. Aider and Copilot CLI are not supported yet: no real files here and format not verified.

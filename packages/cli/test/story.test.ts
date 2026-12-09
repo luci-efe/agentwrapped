@@ -70,7 +70,7 @@ test("the last slide is the card; s saves and shows where, r replays", async () 
   app.stdin.write(RIGHT);
   await tick();
   expect(app.lastFrame()).toContain("End of story");
-  expect(app.lastFrame()).toContain("Ctrl+C to quit");
+  expect(app.lastFrame()).toContain("r replay · q quit");
 
   app.stdin.write("s");
   await tick();

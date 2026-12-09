@@ -71,7 +71,7 @@ export interface WrappedReport {
    */
   months?: { turns: number[]; biggest: { month: number; hours: number; date: string } | null } | null;
   /** Distinct working directories (projects). Names are never included. */
-  repos?: { count: number; topShare: number } | null;
+  repos?: { count: number; topShare: number /** Directories with at least 1% of known turns and 20 turns. */; active?: number } | null;
   /** Work started by scripts, SDKs and bots: in the totals and the cut list, left out of personal stats. */
   automated?: { turns: number; sessions: number; tokens: number; cost: number } | null;
   /** True when automated sessions were removed from every number (--humans-only). */

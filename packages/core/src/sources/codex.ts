@@ -33,9 +33,15 @@ const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
  * custom, internal, subagent, unknown). "exec" is `codex exec` (headless) and "mcp" is `codex mcp-server` driven by
  * another program; "cli" is the TUI and "vscode" is the app-server used by the IDE extension and the desktop app.
  * Subagent threads carry an object ({subagent: ...}) and are counted as subagents instead.
+ *
+ * The app-server also serves other programs (bots, daemons, ACP bridges): they report source "vscode" too, with
+ * their own originator (the client name they pass to Codex). Codex's own apps name themselves codex-tui,
+ * codex_vscode, codex_cli_rs, "Codex Desktop" and so on, so an app-server session whose originator does not start
+ * with "codex" is treated as automated.
  */
-export function codexAutomated(source: unknown): boolean | undefined {
+export function codexAutomated(source: unknown, originator?: unknown): boolean | undefined {
   if (source === "exec" || source === "mcp") return true;
+  if (source === "vscode" && typeof originator === "string" && originator.trim() && !/^codex/i.test(originator.trim())) return true;
   if (source === "cli" || source === "vscode") return false;
   return undefined;
 }
@@ -77,7 +83,7 @@ export function scanCodex(ds: Dataset, opts: ScanOptions): void {
         const p = o.payload ?? {};
         if (o.type === "session_meta") {
           if (typeof p.id === "string") sessionId = p.id;
-          automated ??= codexAutomated(p.source);
+          automated ??= codexAutomated(p.source, p.originator);
           if (!cwd && typeof p.cwd === "string" && p.cwd) cwd = p.cwd;
           if (p.agent_path || p.agent_role || p.agent_nickname || (p.source && typeof p.source === "object" && "subagent" in p.source))
             subagent = true;

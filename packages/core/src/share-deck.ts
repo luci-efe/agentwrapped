@@ -8,6 +8,7 @@
  * Pure string SVG work, sharing the exact themes, fonts, and measurement metrics as share-card.ts.
  */
 import { AGENT_LABEL, esc } from "./card";
+import { plural } from "./format";
 import type { WrappedReport } from "./report";
 import {
   fitSize,
@@ -182,7 +183,7 @@ function renderStackCard(r: WrappedReport, format: ShareFormat): string | null {
   const sub =
     agentCount > 1
       ? `${topShare}% of your ${shareCount(r.totals.turns)} turns across ${agentCount} agents.`
-      : `${shareCount(r.totals.turns)} turns and ${shareCount(r.totals.tokens.total)} tokens.`;
+      : `${shareCount(r.totals.turns)} ${plural(r.totals.turns, "turn")} and ${shareCount(r.totals.tokens.total)} ${plural(r.totals.tokens.total, "token")}.`;
 
   if (format === "wide") {
     const P = 56;
@@ -679,12 +680,14 @@ function renderHighlightsCard(r: WrappedReport, format: ShareFormat, opts: Share
   const t = SHARE_THEMES.daybreak;
   const out: string[] = [];
   const text = makeText(out);
-  const heroVal = hasTokens ? `${shareCount(r.totals.tokens.total)} tokens` : `${shareCount(r.totals.turns)} turns`;
+  const heroVal = hasTokens
+    ? `${shareCount(r.totals.tokens.total)} ${plural(r.totals.tokens.total, "token")}`
+    : `${shareCount(r.totals.turns)} ${plural(r.totals.turns, "turn")}`;
 
   const subParts: string[] = [];
-  if (ok(r.totals.sessions)) subParts.push(`${r.totals.sessions.toLocaleString("en-US")} sessions`);
-  if (ok(r.totals.prompts)) subParts.push(`${r.totals.prompts.toLocaleString("en-US")} prompts`);
-  if (ok(r.totals.activeDays)) subParts.push(`${r.totals.activeDays} days`);
+  if (ok(r.totals.sessions)) subParts.push(`${r.totals.sessions.toLocaleString("en-US")} ${plural(r.totals.sessions, "session")}`);
+  if (ok(r.totals.prompts)) subParts.push(`${r.totals.prompts.toLocaleString("en-US")} ${plural(r.totals.prompts, "prompt")}`);
+  if (ok(r.totals.activeDays)) subParts.push(`${r.totals.activeDays} ${plural(r.totals.activeDays, "day")}`);
 
   const milestones: { value: string; label: string }[] = [];
   if (r.firstSession?.date) {

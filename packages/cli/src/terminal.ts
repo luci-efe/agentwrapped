@@ -1,4 +1,16 @@
-import { AGENT_LABEL, compact, hourLabel, pct, shareDate, shareModelName, usd, WEEKDAYS, type WrappedReport } from "@agentwrapped/core";
+import {
+  AGENT_LABEL,
+  compact,
+  hourLabel,
+  pct,
+  pickPersona,
+  plural,
+  shareDate,
+  shareModelName,
+  usd,
+  WEEKDAYS,
+  type WrappedReport,
+} from "@agentwrapped/core";
 import { padEnd, padStart, type Styles, wrapText } from "./style";
 
 export const PRIVACY_LINE =
@@ -48,16 +60,16 @@ export function automatedLine(r: WrappedReport): string | null {
   if (r.humansOnly) return "Automated sessions left out (--humans-only): every number is yours alone.";
   const a = r.automated;
   if (!a || !ok(a.turns)) return null;
-  const sessions = ok(a.sessions) ? ` in ${int(a.sessions)} ${a.sessions === 1 ? "session" : "sessions"}` : "";
+  const sessions = ok(a.sessions) ? ` in ${int(a.sessions)} ${plural(a.sessions, "session")}` : "";
   const extra = [
     ok(r.totals.turns) ? `${Math.max(1, Math.round((a.turns / r.totals.turns) * 100))}% of turns` : null,
     ok(a.cost) ? usd(a.cost) : null,
   ].filter(Boolean);
-  return `Your agents: ${int(a.turns)} turns${sessions}${extra.length ? ` (${extra.join(", ")})` : ""}, run by bots and scripts for you.`;
+  return `Your agents: ${int(a.turns)} ${plural(a.turns, "turn")}${sessions}${extra.length ? ` (${extra.join(", ")})` : ""}, run by bots and scripts for you.`;
 }
 
 /** The terminal summary. Width-aware, no dependencies. Any stat whose data is missing is left out. */
-export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string {
+export function renderTerminal(r: WrappedReport, s: Styles, width = 80, redact = false): string {
   const W = Math.max(60, Math.min(width, 96));
   const inner = W - 4;
   const L: string[] = [];
@@ -100,14 +112,22 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
   else L.push(`${pad}${s.bold(s.accent(int(conversations)))}  ${s.muted("conversations in Cursor")}`);
   const sub = [
     ok(r.totals.tokens?.total) ? `${compact(r.totals.tokens.total)} tokens` : null,
-    ok(r.totals.turns) ? `${compact(r.totals.turns)} turns` : null,
-    ok(r.totals.sessions) ? `${compact(r.totals.sessions)} sessions` : null,
-    ok(r.totals.activeDays) ? `${int(r.totals.activeDays)} ${r.totals.activeDays === 1 ? "day" : "days"}` : null,
+    ok(r.totals.turns) ? `${compact(r.totals.turns)} ${plural(r.totals.turns, "turn")}` : null,
+    ok(r.totals.sessions) ? `${compact(r.totals.sessions)} ${plural(r.totals.sessions, "session")}` : null,
+    ok(r.totals.activeDays) ? `${int(r.totals.activeDays)} ${plural(r.totals.activeDays, "day")}` : null,
   ].filter(Boolean);
   if (sub.length) L.push(`${pad}${sub.join(s.muted("  ·  "))}`);
   const plan = planLine(r);
   if (plan) para(plan, s.bold);
   if (r.range?.from) L.push(`${pad}${s.muted(`${r.range.from} to ${r.range.to}, ${r.timeZone}`)}`);
+
+  const persona = pickPersona(r, { redact });
+  const personaHead = [persona.name, persona.side ? `+ ${persona.side.label}` : null, persona.stamp ? `[${persona.stamp.text}]` : null]
+    .filter(Boolean)
+    .join("  ");
+  L.push("");
+  L.push(`${pad}${s.bold(personaHead)}`);
+  if (persona.line && persona.line !== persona.name) para(persona.line, s.muted);
 
   if (r.roast?.length) {
     L.push("");
@@ -122,7 +142,7 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
     for (const a of harness) {
       const share = ok(r.totals.turns) ? `${Math.max(1, Math.round((a.turns / r.totals.turns) * 100))}%` : "";
       const bits = [
-        `${int(a.turns)} turns`,
+        `${int(a.turns)} ${plural(a.turns, "turn")}`,
         ok(a.cost) ? `${(a.unpricedTurns ?? 0) > 0 ? "at least " : ""}${usd(a.cost)}` : null,
         ok(a.automatedTurns) ? `${int(a.automatedTurns)} automated` : null,
       ].filter(Boolean);
@@ -156,7 +176,7 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
     kv(
       "Longest session",
       `${hours(ls.activeHours)}h`,
-      `${AGENT_LABEL[ls.agent] ?? ls.agent}${ok(ls.turns) ? `, ${compact(ls.turns)} turns` : ""}`,
+      `${AGENT_LABEL[ls.agent] ?? ls.agent}${ok(ls.turns) ? `, ${compact(ls.turns)} ${plural(ls.turns, "turn")}` : ""}`,
     );
   if (r.streak && r.streak.days >= 2) {
     const from = shareDate(r.streak.from ?? "");
@@ -169,8 +189,8 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
   if (bd && ok(bd.turns))
     kv(
       "Biggest day",
-      ok(bd.cost) ? usd(bd.cost) : `${compact(bd.turns)} turns`,
-      `${bd.date}${ok(bd.cost) ? `, ${compact(bd.turns)} turns` : ""}`,
+      ok(bd.cost) ? usd(bd.cost) : `${compact(bd.turns)} ${plural(bd.turns, "turn")}`,
+      `${bd.date}${ok(bd.cost) ? `, ${compact(bd.turns)} ${plural(bd.turns, "turn")}` : ""}`,
     );
   const m = r.months;
   if (m && m.turns.length === 12 && sum(m.turns) > 0) {
@@ -179,7 +199,7 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
       m.biggest && m.biggest.month === peak && m.biggest.hours >= 0.5
         ? `, a ${hours(m.biggest.hours)}h session on ${shareDate(m.biggest.date)}`
         : "";
-    kv("Biggest month", MONTHS[peak], `${compact(m.turns[peak])} turns${run}`);
+    kv("Biggest month", MONTHS[peak], `${compact(m.turns[peak])} ${plural(m.turns[peak], "turn")}${run}`);
   }
   if (r.repos && r.repos.count >= 2)
     kv("Projects", int(r.repos.count), ok(r.repos.topShare) ? `top one has ${pct(r.repos.topShare)} of turns` : "");

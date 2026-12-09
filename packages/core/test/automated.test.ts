@@ -49,6 +49,12 @@ test("codexAutomated maps SessionSource", () => {
   expect(codexAutomated("mcp")).toBe(true);
   expect(codexAutomated("cli")).toBe(false);
   expect(codexAutomated("vscode")).toBe(false);
+  // The app-server: Codex's own apps are people; any other client program is automated.
+  for (const o of ["Codex Desktop", "codex-tui", "codex_vscode", "codex_cli_rs", "codex_work_desktop"])
+    expect(codexAutomated("vscode", o)).toBe(false);
+  for (const o of ["some-bot", "acme-daemon", "bridge-acp"]) expect(codexAutomated("vscode", o)).toBe(true);
+  expect(codexAutomated("vscode", "")).toBe(false);
+  expect(codexAutomated("cli", "some-bot")).toBe(false);
   for (const s of ["custom", "internal", "unknown", { subagent: "review" }, undefined]) expect(codexAutomated(s)).toBeUndefined();
 });
 

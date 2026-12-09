@@ -16,7 +16,7 @@ const SLIDES = [
 ]
 /** Share images saved by default, copied from docs/share/ (synthetic data only). */
 const SHARE: { src: string; caption: string; width: number; height: number }[] = [
-  { src: "/share/story.png", caption: "Archetype (Story)", width: 1080, height: 1920 },
+  { src: "/share/story.png", caption: "The Verdict (Story)", width: 1080, height: 1920 },
   { src: "/share/agent-wrapped-2026-stack-story.png", caption: "Your Stack", width: 1080, height: 1920 },
   { src: "/share/agent-wrapped-2026-rhythm-story.png", caption: "Your Rhythm", width: 1080, height: 1920 },
   { src: "/share/agent-wrapped-2026-cutlist-story.png", caption: "The Cut List", width: 1080, height: 1920 },

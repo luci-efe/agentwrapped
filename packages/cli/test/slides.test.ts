@@ -248,3 +248,21 @@ describe("static summary", () => {
     expect(out).not.toMatch(/\$0(?![.\d])|n\/a|NaN|undefined|\b0 days\b/);
   });
 });
+
+describe("singular counts", () => {
+  test("one turn, one session, one day read singular in the terminal and the caption", async () => {
+    const { buildCaption } = await import("../src/share/caption");
+    const base = demo();
+    const r: WrappedReport = {
+      ...base,
+      totals: { ...base.totals, turns: 1, sessions: 1, activeDays: 1 },
+      agents: base.agents.map((a, i) => ({ ...a, turns: i === 0 ? 1 : 0, sessions: i === 0 ? 1 : 0 })),
+    };
+    const out = renderTerminal(r, styles(false), 100);
+    expect(out).toContain("1 turn");
+    expect(out).toContain("1 session");
+    expect(out).toContain("1 day");
+    expect(out).not.toMatch(/\b1 (turns|sessions|days)\b/);
+    expect(buildCaption({ ...r, totals: { ...r.totals, cost: 0, tokens: { ...r.totals.tokens, total: 5 } } })).toMatch(/\b1 turn\b/);
+  });
+});

@@ -184,7 +184,8 @@ test("repos: distinct human working directories, top share by turns, no paths in
     "claude:h3": { cwd: "/synthetic/alpha" },
   });
   const r = analyze(ds, OPTS);
-  expect(r.repos).toEqual({ count: 2, topShare: 4 / 6 });
+  // active counts directories with 20+ turns and 1%+ of turns; this fixture has 6 turns in all.
+  expect(r.repos).toEqual({ count: 2, active: 0, topShare: 4 / 6 });
   expect(JSON.stringify(r)).not.toContain("/synthetic");
 });
 

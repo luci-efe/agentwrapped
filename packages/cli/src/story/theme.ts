@@ -11,7 +11,7 @@ export const CHAPTER_LABEL: Record<Chapter, string> = {
   words: "Words",
   money: "Money",
   roast: "Roast",
-  wrap: "Wrap",
+  wrap: "The Verdict",
 };
 
 /** 3 = truecolor, 2 = 256 colours, 1 = 16 colours, 0 = none. */

@@ -11,6 +11,7 @@ import {
   analyze,
   demoDataset,
   loadDataset,
+  plural,
   resolvePlan,
   shareDollars,
   type WrappedReport,
@@ -24,7 +25,7 @@ import { colorOn, styles } from "./style";
 import { PRIVACY_LINE, renderTerminal } from "./terminal";
 import { runWatch } from "./watch";
 
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 const HELP = `Usage: npx ai-agent-wrapped [watch] [options]
 
 Your year with coding agents, from the logs on this machine.
@@ -40,7 +41,8 @@ Options
   --plan <plan>       What you pay flat, to set against API prices: max200, max100, pro, plus,
                       chatgpt-pro, cursor-pro, a comma list ("max200,plus") or a monthly figure ("$150")
   --humans-only       Leave out sessions started by scripts, SDKs and bots
-  --share [dir]       Folder for the share PNG deck (default: ~/Desktop/agent-wrapped-<year>)
+  --share [dir]       Folder for the share PNG deck (default: ~/Desktop/agent-wrapped-<year>);
+                      copies the story card to the clipboard on macOS
   --no-share          Skip saving share PNGs
   --json              Print the report as JSON
   --open              Write a self-contained HTML card and open it
@@ -175,7 +177,7 @@ async function main() {
     else if (final.status === "error") console.log(`  ${s.muted(`Could not save share images: ${final.message}`)}`);
     if (lastShare && final.status === "done") printCaption(lastShare, s);
   } else {
-    console.log(renderTerminal(report, s, process.stdout.columns || 80));
+    console.log(renderTerminal(report, s, process.stdout.columns || 80, redact));
     if (shouldShare) {
       try {
         const res = await save();
@@ -241,7 +243,7 @@ function displayDir(file: string): string {
 function closingLine(r: WrappedReport, s: ReturnType<typeof styles>): string {
   const bits: string[] = [];
   if (r.totals.cost > 0) bits.push(`${shareDollars(r.totals.cost)} at API prices`);
-  if (r.totals.turns > 0) bits.push(`${r.totals.turns.toLocaleString("en-US")} turns`);
+  if (r.totals.turns > 0) bits.push(`${r.totals.turns.toLocaleString("en-US")} ${plural(r.totals.turns, "turn")}`);
   const head = `  ${s.bold(`Agent Wrapped${r.year ? ` ${r.year}` : ""}`)}${bits.length ? s.muted(`: ${bits.join(", ")}.`) : ""}`;
   return `${head}\n  ${s.muted("--plain prints the full summary and cut list. --no-share skips saving PNGs.")}`;
 }
