@@ -949,7 +949,7 @@ export function renderShareSvg(r: WrappedReport, format: ShareFormat, opts: Shar
     ]
       .filter(Boolean)
       .join(", "),
-    sentence?.join(" "),
+    sentence?.join(" ").replace(/\.+$/, ""),
     f.hero ? `${f.hero.value} ${f.hero.label}` : null,
   ]
     .filter(Boolean)
