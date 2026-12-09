@@ -40,7 +40,7 @@ It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini
 
 - **Interactive terminal story** — page through with arrow keys: total tokens, turns, top agents & models, busiest hours, streaks, automated runs, a roast, and your cut list.
 - **Full shareable PNG deck (saved by default)** — 15 high-contrast, print-sharp cards saved straight to your Desktop (every card in **Story `1080×1920`**, **X & LinkedIn Wide `1200×675`**, and **Square `1080×1080`**):
-  - **Archetype** in three social sizes: Story (`1080×1920`), X & LinkedIn (`1200×675`), and Square (`1080×1080`)
+  - **Archetype** — 12 data-driven archetypes (_The Conductor_, _The Arbitrageur_, _The Night Shift_, _The Early Commit_, _The Polyglot_, _The Marathoner_, _The Weekend Shipper_, _The Regular_, _The Sprinter_, _The Juggler_, _The Loyalist_, _The Steady Hand_), each with its own palette, optional runner-up side label (e.g. `+ After Hours`, `+ 3 am Epic`), and rare stamps (`$X IN A DAY`, `SAID IT N×`, `DAY ONE`, `ONE-MODEL`, `CACHE BURNER`)
   - **Your Stack** — top agents and top models ranked by spend and turns
   - **Your Rhythm** — 24-hour radial clock, 7-day bar chart, best streak, and longest run
   - **The Cut List** — total dollars left on the table and your top 4 concrete fixes
@@ -78,7 +78,7 @@ It automatically scans your local logs from **Claude Code, Codex, Cursor, Gemini
 npx ai-agent-wrapped --plan max200        # compare API value against your flat plan
 npx ai-agent-wrapped --humans-only        # exclude sessions started by scripts, SDKs and bots
 npx ai-agent-wrapped --redact             # hide prompt text from terminal output and cards
-npx ai-agent-wrapped --share ./my-cards   # save the PNG deck to a custom folder
+npx ai-agent-wrapped --share ./my-cards   # save the PNG deck to a custom folder (copies story card to clipboard on macOS)
 npx ai-agent-wrapped --no-share           # skip saving PNG cards
 npx ai-agent-wrapped --plain              # static summary instead of the interactive story
 npx ai-agent-wrapped --json > wrapped.json
@@ -119,7 +119,7 @@ Details on every log format: [docs/LOG_FORMATS.md](https://github.com/luci-efe/a
 
 ## Privacy
 
-Your agent logs contain prompts, code, and sometimes secrets. Agent Wrapped makes **zero** network requests, sends no telemetry, requires no account, and never uploads a single byte. Pass `--redact` if you want prompt text left off your terminal output and share cards.
+Your agent logs contain prompts, code, and sometimes secrets. Agent Wrapped makes **zero** network requests, sends no telemetry, requires no account, and never uploads a single byte. By default, your most-repeated prompt can appear in terminal output and the Highlights card with detected keys, emails, URLs, and home paths scrubbed (`•••`). Pass `--redact` to hide all prompt text completely from terminal output, JSON, and share cards.
 
 ## Develop
 

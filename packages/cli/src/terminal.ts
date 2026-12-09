@@ -3,6 +3,7 @@ import {
   compact,
   hourLabel,
   pct,
+  pickPersona,
   plural,
   shareDate,
   shareModelName,
@@ -68,7 +69,7 @@ export function automatedLine(r: WrappedReport): string | null {
 }
 
 /** The terminal summary. Width-aware, no dependencies. Any stat whose data is missing is left out. */
-export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string {
+export function renderTerminal(r: WrappedReport, s: Styles, width = 80, redact = false): string {
   const W = Math.max(60, Math.min(width, 96));
   const inner = W - 4;
   const L: string[] = [];
@@ -119,6 +120,14 @@ export function renderTerminal(r: WrappedReport, s: Styles, width = 80): string 
   const plan = planLine(r);
   if (plan) para(plan, s.bold);
   if (r.range?.from) L.push(`${pad}${s.muted(`${r.range.from} to ${r.range.to}, ${r.timeZone}`)}`);
+
+  const persona = pickPersona(r, { redact });
+  const personaHead = [persona.name, persona.side ? `+ ${persona.side.label}` : null, persona.stamp ? `[${persona.stamp.text}]` : null]
+    .filter(Boolean)
+    .join("  ");
+  L.push("");
+  L.push(`${pad}${s.bold(personaHead)}`);
+  if (persona.line && persona.line !== persona.name) para(persona.line, s.muted);
 
   if (r.roast?.length) {
     L.push("");
