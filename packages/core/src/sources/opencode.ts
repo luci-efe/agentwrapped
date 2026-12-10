@@ -129,6 +129,6 @@ export async function scanOpenCode(ds: Dataset, opts: ScanOptions): Promise<void
   }
   db.close();
   opts.onProgress?.("opencode", messages.length, messages.length);
-  ds.sessions.push(...sessions.values());
+  for (const x of sessions.values()) ds.sessions.push(x);
   ds.sources.push({ agent: "opencode", found: true, files: 1 });
 }
