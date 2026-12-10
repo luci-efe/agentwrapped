@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-wrapped",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Your year with coding agents: a share card and a cut list, from local logs. Nothing leaves your machine.",
   "license": "MIT",
   "homepage": "https://wrapped.agenticengineering.agency",
