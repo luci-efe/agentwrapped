@@ -191,7 +191,7 @@ export function scanClaude(ds: Dataset, opts: ScanOptions): void {
       // unreadable file: skip it
     }
   }
-  ds.turns.push(...turns.values());
+  for (const x of turns.values()) ds.turns.push(x);
   for (const [id, s] of sessions) {
     const meta: SessionMeta = { agent: "claude", id: id.slice(7), subagent: s.subagent, times: s.times };
     const automated = claudeAutomated(s.entrypoint);

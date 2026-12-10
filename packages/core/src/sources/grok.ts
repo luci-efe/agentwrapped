@@ -152,7 +152,7 @@ export function scanGrok(ds: Dataset, opts: ScanOptions): void {
               made[0].toolCalls = pendingTools;
               pendingTools = 0;
             }
-            turns.push(...made);
+            for (const x of made) turns.push(x);
           } else if (up.sessionUpdate === "user_message_chunk" && typeof up.content?.text === "string") {
             const key = String(up._meta?.promptIndex ?? ts);
             const p = prompts.get(key) ?? { ts, text: [] };
@@ -171,11 +171,11 @@ export function scanGrok(ds: Dataset, opts: ScanOptions): void {
         const ts = parseTs(t?.endedAt);
         if (!ts) continue;
         meta.times.push(ts);
-        turns.push(...turnsOf(sessionId, ts, t, model, subagent));
+        for (const x of turnsOf(sessionId, ts, t, model, subagent)) turns.push(x);
       }
     }
     if (pendingTools && turns.length) turns[turns.length - 1]!.toolCalls += pendingTools;
-    ds.turns.push(...turns);
+    for (const x of turns) ds.turns.push(x);
     if (!subagent)
       for (const p of prompts.values()) {
         const text = cleanPrompt(p.text.join(""));

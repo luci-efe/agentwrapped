@@ -175,7 +175,7 @@ export function scanPiLike(agent: PiAgent, ds: Dataset, opts: ScanOptions): void
       t.sessionId = sessionId;
       t.sidechain = subagent;
     }
-    ds.turns.push(...turns);
+    for (const x of turns) ds.turns.push(x);
     for (const x of tools) ds.tools.push({ agent, sessionId, ts: x.ts, name: x.name });
     if (!subagent) for (const p of prompts) ds.prompts.push({ agent, sessionId, ts: p.ts, text: p.text });
     if (times.length) {
